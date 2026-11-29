@@ -50,8 +50,18 @@ public class ApartadoVista implements Serializable {
         return Constantes.APARTADO_PAGADO.equals(estado);
     }
 
+    /** La cocina ya empezó a preparar el pedido. */
+    public boolean isPreparando() {
+        return Constantes.APARTADO_PREPARANDO.equals(estado);
+    }
+
     public boolean isListo() {
         return Constantes.APARTADO_LISTO.equals(estado);
+    }
+
+    /** true si el anticipo (o el pago) ya se recibió y el pedido sigue en proceso: pagado, preparando o listo. */
+    public boolean isConfirmado() {
+        return isPagado() || isPreparando() || isListo();
     }
 
     public boolean isEntregado() {
@@ -68,7 +78,7 @@ public class ApartadoVista implements Serializable {
 
     /** true mientras el apartado sigue en proceso (aún no se entrega ni se cancela). */
     public boolean isActivo() {
-        return isPendiente() || isPagado() || isListo();
+        return isPendiente() || isConfirmado();
     }
 
     public String getEstadoTexto() {
@@ -76,6 +86,9 @@ public class ApartadoVista implements Serializable {
             return isConSaldo() ? "Esperando anticipo" : "Esperando pago";
         }
         if (isPagado()) {
+            return isConSaldo() ? "Anticipo recibido" : "Pago recibido";
+        }
+        if (isPreparando()) {
             return "En preparación";
         }
         if (isListo()) {
@@ -101,7 +114,7 @@ public class ApartadoVista implements Serializable {
 
     /** true si el cliente todavía debe un resto que se cobra al entregar. */
     public boolean isPorCobrarAlEntregar() {
-        return getSaldo().signum() > 0 && fechaSaldo == null && (isPendiente() || isPagado() || isListo());
+        return getSaldo().signum() > 0 && fechaSaldo == null && isActivo();
     }
 
     public boolean isConSaldo() {
@@ -117,8 +130,8 @@ public class ApartadoVista implements Serializable {
     }
 
     /**
-     * Paso de la barra de avance que ve el cliente: 1 Pedido tomado, 2 En preparación (ya pagó el anticipo),
-     * 3 Listo para recoger, 4 Entregado. 0 si se canceló o venció (no avanza).
+     * Paso de la barra de avance que ve el cliente: 1 Pedido tomado (esperando el anticipo), 2 Pago recibido,
+     * 3 En preparación (la cocina ya empezó), 4 Listo para recoger, 5 Entregado. 0 si se canceló o venció (no avanza).
      */
     public int getPaso() {
         if (isPendiente()) {
@@ -127,13 +140,33 @@ public class ApartadoVista implements Serializable {
         if (isPagado()) {
             return 2;
         }
-        if (isListo()) {
+        if (isPreparando()) {
             return 3;
         }
-        if (isEntregado()) {
+        if (isListo()) {
             return 4;
         }
+        if (isEntregado()) {
+            return 5;
+        }
         return 0;
+    }
+
+    /** Solo el primer nombre del cliente: es lo que se muestra en la pantalla compartida de cocina (sin cuenta). */
+    public String getClientePrimerNombre() {
+        if (clienteNombre == null || clienteNombre.trim().isEmpty()) {
+            return "";
+        }
+        return clienteNombre.trim().split("\\s+")[0];
+    }
+
+    /** Minutos que faltan para la hora de recolección (0 si ya pasó). */
+    public int getMinutosParaRecoger() {
+        if (horaRecoleccion == null) {
+            return 0;
+        }
+        long ms = horaRecoleccion.getTime() - System.currentTimeMillis();
+        return ms <= 0 ? 0 : (int) ((ms + 59999L) / 60000L);
     }
 
     public int getPorciones() {

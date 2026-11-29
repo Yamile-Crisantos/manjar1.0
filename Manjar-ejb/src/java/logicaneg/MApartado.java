@@ -29,7 +29,7 @@ import modelo.Usuario;
  * negocio registra el pago cuando lo recibe (efectivo, tarjeta con su terminal o transferencia).
  *
  * Flujo de un apartado:
- *   PENDIENTE (porciones retenidas, esperando el anticipo) -> PAGADO -> LISTO -> ENTREGADO
+ *   PENDIENTE (porciones retenidas, esperando el anticipo) -> PAGADO -> PREPARANDO -> LISTO -> ENTREGADO
  *   y, aparte, CANCELADO (el cliente o el negocio, solo antes de pagar) o VENCIDO (no se pagó a tiempo).
  *
  * Pago con anticipo: al apartar el cliente solo paga el {@link #ANTICIPO_PCT} % del total (el anticipo). El
@@ -49,6 +49,9 @@ import modelo.Usuario;
  *  - Entregar exige la caja abierta si queda saldo, porque ese cobro entra a la caja de ese día.
  *  - El apartado puede ser para llevar o para comer en el negocio; en ambos casos no se asigna mesa.
  *  - Cada cambio importante deja un aviso al cliente (HU-17), dentro de la aplicación.
+ *  - En cuanto el anticipo está pagado, el pedido aparece solo en la pantalla de cocina y en la del mesero: la cocina
+ *    (o el mesero, el gerente o el dueño) lo pasa a PREPARANDO y a LISTO, y el cliente ve cada avance.
+ *  - Los platillos del desayuno o la comida del día solo se recogen dentro del horario de ese servicio.
  */
 @Stateless
 @LocalBean
@@ -120,6 +123,8 @@ public class MApartado {
         for (Map.Entry<Integer, Integer> e : porPlatillo.entrySet()) {
             platillos.put(e.getKey(), mPlatillo.descontar(establecimientoId, e.getKey(), e.getValue()));
         }
+
+        validarMenuDia(est, platillos.values(), horaRecoleccion);
 
         Apartado a = new Apartado();
         a.setClienteid(cliente);
@@ -243,11 +248,12 @@ public class MApartado {
         mAcceso.administrador(establecimientoId, usuarioId);
         expirarVencidos(establecimientoId, null);
         List<Apartado> r = em.createQuery(
-                "SELECT a FROM Apartado a WHERE a.establecimientoid.id = :e AND a.estado IN (:p, :g, :l) "
+                "SELECT a FROM Apartado a WHERE a.establecimientoid.id = :e AND a.estado IN (:p, :g, :r, :l) "
                 + "ORDER BY a.horarecoleccion, a.id", Apartado.class)
                 .setParameter("e", establecimientoId)
                 .setParameter("p", Constantes.APARTADO_PENDIENTE)
                 .setParameter("g", Constantes.APARTADO_PAGADO)
+                .setParameter("r", Constantes.APARTADO_PREPARANDO)
                 .setParameter("l", Constantes.APARTADO_LISTO)
                 .getResultList();
         return vistas(r);
@@ -322,22 +328,108 @@ public class MApartado {
         return vista(a, ahora);
     }
 
-    /** La cocina terminó: el apartado queda listo y se avisa al cliente (HU-17). */
+    /** El negocio marca el apartado como listo y se avisa al cliente (HU-17). Sirve desde "pagado" o "preparando". */
     public ApartadoVista marcarListo(Integer establecimientoId, Integer usuarioId, Integer apartadoId)
             throws ReglaNegocioException {
         mAcceso.administrador(establecimientoId, usuarioId);
         Apartado a = delNegocio(establecimientoId, apartadoId, true);
-        if (!Constantes.APARTADO_PAGADO.equals(a.getEstado())) {
+        if (!Constantes.APARTADO_PAGADO.equals(a.getEstado()) && !Constantes.APARTADO_PREPARANDO.equals(a.getEstado())) {
             throw new ReglaNegocioException(Constantes.APARTADO_LISTO.equals(a.getEstado())
                     ? "Este apartado ya está marcado como listo."
                     : "Solo se puede marcar como listo un apartado ya pagado.");
         }
+        return cambiarAvance(a, Constantes.APARTADO_LISTO);
+    }
+
+    /**
+     * El personal del negocio (mesero, gerente o dueño) anota el avance de un apartado ya pagado: PREPARANDO o LISTO.
+     * También puede regresar un paso por si se presionó por error. Cobrar y entregar siguen siendo de caja.
+     */
+    public ApartadoVista cambiarAvance(Integer establecimientoId, Integer usuarioId, Integer apartadoId, String destino)
+            throws ReglaNegocioException {
+        mAcceso.personal(establecimientoId, usuarioId);
+        return cambiarAvance(delNegocio(establecimientoId, apartadoId, true), destino);
+    }
+
+    /**
+     * Lo mismo, pero desde la pantalla compartida de cocina, que entra con la clave de la sucursal y no tiene usuario.
+     * Solo cambia el avance de apartados de esa sucursal.
+     */
+    public ApartadoVista cambiarAvanceCocina(Integer establecimientoId, Integer apartadoId, String destino)
+            throws ReglaNegocioException {
+        return cambiarAvance(delNegocio(establecimientoId, apartadoId, true), destino);
+    }
+
+    /** Aplica el cambio de avance. PAGADO -> PREPARANDO -> LISTO (o PAGADO -> LISTO), y un paso atrás. */
+    private ApartadoVista cambiarAvance(Apartado a, String destino) throws ReglaNegocioException {
+        String origen = a.getEstado();
+        if (!Constantes.APARTADO_PREPARANDO.equals(destino) && !Constantes.APARTADO_LISTO.equals(destino)
+                && !Constantes.APARTADO_PAGADO.equals(destino)) {
+            throw new ReglaNegocioException("Ese avance no existe.");
+        }
+        if (origen != null && origen.equals(destino)) {
+            throw new ReglaNegocioException("Ese apartado ya está " + (Constantes.APARTADO_LISTO.equals(destino)
+                    ? "marcado como listo." : "en ese paso."));
+        }
+        boolean valido =
+                (Constantes.APARTADO_PAGADO.equals(origen) && (Constantes.APARTADO_PREPARANDO.equals(destino)
+                        || Constantes.APARTADO_LISTO.equals(destino)))
+                || (Constantes.APARTADO_PREPARANDO.equals(origen) && (Constantes.APARTADO_LISTO.equals(destino)
+                        || Constantes.APARTADO_PAGADO.equals(destino)))
+                || (Constantes.APARTADO_LISTO.equals(origen) && Constantes.APARTADO_PREPARANDO.equals(destino));
+        if (!valido) {
+            if (Constantes.APARTADO_PENDIENTE.equals(origen)) {
+                throw new ReglaNegocioException("Todavía no se registra el anticipo de este apartado.");
+            }
+            if (Constantes.APARTADO_ENTREGADO.equals(origen)) {
+                throw new ReglaNegocioException("Este apartado ya fue entregado.");
+            }
+            throw new ReglaNegocioException("Este apartado ya no está en proceso.");
+        }
         Date ahora = new Date();
-        a.setEstado(Constantes.APARTADO_LISTO);
-        notificar(a, Constantes.NOTIF_LISTO, "¡Tu pedido " + codigoVisible(a) + " ya está listo! Pasa a recogerlo a "
-                + a.getEstablecimientoid().getNombre() + ".", ahora);
+        boolean retroceso = Constantes.APARTADO_LISTO.equals(origen) || Constantes.APARTADO_PAGADO.equals(destino);
+        a.setEstado(destino);
+        if (!retroceso) {
+            if (Constantes.APARTADO_PREPARANDO.equals(destino)) {
+                notificar(a, Constantes.NOTIF_PREPARANDO, "Ya estamos preparando tu pedido " + codigoVisible(a) + " en "
+                        + a.getEstablecimientoid().getNombre() + ". Te avisamos cuando esté listo.", ahora);
+            } else {
+                notificar(a, Constantes.NOTIF_LISTO, "¡Tu pedido " + codigoVisible(a) + " ya está listo! Pasa a recogerlo a "
+                        + a.getEstablecimientoid().getNombre() + ".", ahora);
+            }
+        }
         em.flush();
         return vista(a, ahora);
+    }
+
+    /**
+     * Lo que ve la pantalla de cocina (sin cuenta, con la clave de la sucursal): los apartados de hoy que esperan su
+     * anticipo (solo para avisar que vienen), los pagados, los que se están preparando y los listos, por hora de recolección.
+     */
+    public List<ApartadoVista> tableroCocina(Integer establecimientoId) {
+        expirarVencidos(establecimientoId, null);
+        return delDia(establecimientoId);
+    }
+
+    /** Los mismos apartados de hoy para el personal con cuenta (el mesero los ve junto a sus comandas). */
+    public List<ApartadoVista> enCocina(Integer establecimientoId, Integer usuarioId) throws ReglaNegocioException {
+        mAcceso.personal(establecimientoId, usuarioId);
+        expirarVencidos(establecimientoId, null);
+        return delDia(establecimientoId);
+    }
+
+    private List<ApartadoVista> delDia(Integer establecimientoId) {
+        List<Apartado> r = em.createQuery(
+                "SELECT a FROM Apartado a WHERE a.establecimientoid.id = :e AND a.estado IN (:p, :g, :r, :l) "
+                + "AND a.horarecoleccion >= :inicio ORDER BY a.horarecoleccion, a.id", Apartado.class)
+                .setParameter("e", establecimientoId)
+                .setParameter("p", Constantes.APARTADO_PENDIENTE)
+                .setParameter("g", Constantes.APARTADO_PAGADO)
+                .setParameter("r", Constantes.APARTADO_PREPARANDO)
+                .setParameter("l", Constantes.APARTADO_LISTO)
+                .setParameter("inicio", MComanda.inicioDelDia(new Date()))
+                .getResultList();
+        return vistas(r);
     }
 
     /** Entrega un apartado que ya no debe saldo (compatibilidad). */
@@ -522,6 +614,24 @@ public class MApartado {
         }
         if (!MComanda.inicioDelDia(hora).equals(MComanda.inicioDelDia(ahora))) {
             throw new ReglaNegocioException("Solo se puede apartar para recoger hoy.");
+        }
+    }
+
+    /** Los platillos del desayuno o la comida del día solo se recogen dentro del horario de ese servicio. */
+    private void validarMenuDia(Establecimiento est, java.util.Collection<Platillo> platillos, Date hora)
+            throws ReglaNegocioException {
+        int minutos = MenuDia.minutosDelDia(hora);
+        for (Platillo p : platillos) {
+            String servicio = MenuDia.normalizar(p.getMenudia());
+            if (servicio == null) {
+                continue;
+            }
+            int[] v = MenuDia.ventana(est, servicio);
+            if (minutos < v[0] || minutos > v[1]) {
+                throw new ReglaNegocioException("\"" + p.getNombre() + "\" es "
+                        + (Constantes.MENU_DESAYUNO.equals(servicio) ? "del " : "de la ") + MenuDia.titulo(servicio).toLowerCase()
+                        + ", que se recoge de " + MenuDia.rango(v) + ". Elige una hora dentro de ese horario.");
+            }
         }
     }
 

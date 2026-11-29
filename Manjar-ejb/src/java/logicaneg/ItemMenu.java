@@ -17,6 +17,8 @@ public class ItemMenu implements Serializable {
     private final Integer restante;
     /** Foto: un enlace http/https o la ruta interna de una foto subida; null si no tiene. */
     private final String imagenUrl;
+    /** DESAYUNO o COMIDA si forma parte del menú del día; null si es un platillo normal. */
+    private final String menuDia;
 
     public ItemMenu(Integer id, String nombre, String descripcion, String categoria, BigDecimal precio, Integer restante) {
         this(id, nombre, descripcion, categoria, precio, restante, null);
@@ -24,6 +26,12 @@ public class ItemMenu implements Serializable {
 
     public ItemMenu(Integer id, String nombre, String descripcion, String categoria, BigDecimal precio, Integer restante,
             String imagenUrl) {
+        this(id, nombre, descripcion, categoria, precio, restante, imagenUrl, null);
+    }
+
+    public ItemMenu(Integer id, String nombre, String descripcion, String categoria, BigDecimal precio, Integer restante,
+            String imagenUrl, String menuDia) {
+        this.menuDia = MenuDia.normalizar(menuDia);
         this.id = id;
         this.nombre = nombre;
         this.descripcion = descripcion;
@@ -59,6 +67,15 @@ public class ItemMenu implements Serializable {
 
     public String getImagenUrl() {
         return imagenUrl;
+    }
+
+    public String getMenuDia() {
+        return menuDia;
+    }
+
+    /** true si el platillo es parte del desayuno o de la comida del día. */
+    public boolean isDelMenuDia() {
+        return menuDia != null;
     }
 
     public boolean isConImagen() {

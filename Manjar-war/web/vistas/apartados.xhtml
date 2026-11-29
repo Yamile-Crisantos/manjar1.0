@@ -22,14 +22,22 @@
                         <p class="mj-eyebrow">#{sesion.establecimientoNombre}</p>
                         <h1>Apartados</h1>
                         <p class="mj-lead">
-                            Pedidos que los clientes apartaron. Registra el anticipo (#{apartadosBean.porcentajeAnticipo} %) cuando lo recibas, prepara los pagados,
-                            avisa cuando estén listos y entrégalos pidiendo el código del comprobante: ahí mismo cobras el resto.
+                            Pedidos que los clientes apartaron. Registra el anticipo (#{apartadosBean.porcentajeAnticipo} %) cuando lo recibas:
+                            el pedido llega solo a la cocina y al mesero, que anotan cuándo empieza y cuándo está listo (el cliente lo ve).
+                            Entrégalo pidiendo el código del comprobante: ahí mismo cobras el resto.
                         </p>
                     </div>
                 </div>
 
-                <h:form id="formSondeo">
-                    <p:poll interval="10" listener="#{apartadosBean.refrescar}" process="@this" update=":panelTablero"/>
+                <!-- Se actualiza sola cada 30 s, pero NO mientras alguien escribe un código o elige un método en el tablero:
+                     si no, la pantalla se recargaba a media escritura y borraba lo que se tecleaba. -->
+                <h:outputScript library="js" name="mj-sondeo.js"/>
+                <h:form id="formSondeo" styleClass="mj-sondeo">
+                    <p:poll interval="30" listener="#{apartadosBean.refrescar}" process="@this" update=":panelTablero"
+                            onstart="return mjSondeo.puede('panelTablero');"/>
+                    <span class="manjar-muted">Se actualiza sola cada 30 segundos.</span>
+                    <p:commandButton value="Actualizar ahora" styleClass="manjar-btn-sec" action="#{apartadosBean.refrescar}"
+                                     process="@this" update=":panelTablero"/>
                 </h:form>
 
                 <h:panelGroup id="panelTablero" layout="block">
@@ -69,9 +77,9 @@
                                 </ui:repeat>
                             </section>
 
-                            <!-- 2. Pagados: por preparar -->
+                            <!-- 2. Pagados: en cocina (por empezar o preparándose) -->
                             <section class="mj-op-col">
-                                <h2 class="mj-op-titulo">Pagados, por preparar <span class="mj-contador">#{apartadosBean.porPreparar.size()}</span></h2>
+                                <h2 class="mj-op-titulo">Pagados, en cocina <span class="mj-contador">#{apartadosBean.porPreparar.size()}</span></h2>
                                 <h:panelGroup layout="block" styleClass="mj-vacio" rendered="#{empty apartadosBean.porPreparar}">
                                     No hay apartados pagados por preparar.
                                 </h:panelGroup>
@@ -84,10 +92,15 @@
                                             </div>
                                             <span class="mj-espera">hora: #{fmt.hora(a.horaRecoleccion)}</span>
                                         </header>
+                                        <div class="mj-apartado-chips">
+                                            <span class="mj-estado e-#{a.estado}">#{a.pagado ? 'Por empezar' : 'En preparación'}</span>
+                                        </div>
                                         <ui:include src="/WEB-INF/fragmentos/apartado-detalle.xhtml">
                                             <ui:param name="ap" value="#{a}"/>
                                         </ui:include>
                                         <div class="mj-ticket-acc">
+                                            <p:commandButton value="Empezar a preparar" styleClass="manjar-btn-sec" rendered="#{a.pagado}"
+                                                             action="#{apartadosBean.empezar(a.id)}" process="@this" update=":panelTablero"/>
                                             <p:commandButton value="Marcar como listo" action="#{apartadosBean.marcarListo(a.id)}"
                                                              process="@this" update=":panelTablero"/>
                                         </div>
@@ -118,13 +131,18 @@
                                                 <f:selectItem itemLabel="Efectivo" itemValue="EFECTIVO"/>
                                                 <f:selectItem itemLabel="Tarjeta" itemValue="TARJETA"/>
                                                 <f:selectItem itemLabel="Transferencia" itemValue="TRANSFERENCIA"/>
+                                                <p:ajax event="change" process="@this" global="false"/>
                                             </p:selectOneMenu>
                                             <p:inputText value="#{apartadosBean.referenciasSaldo[a.id]}" maxlength="80"
-                                                         placeholder="Referencia (transferencia)" styleClass="mj-referencia"/>
+                                                         placeholder="Referencia (transferencia)" styleClass="mj-referencia">
+                                                <p:ajax event="change" process="@this" global="false"/>
+                                            </p:inputText>
                                         </h:panelGroup>
                                         <div class="mj-entrega">
                                             <p:inputText value="#{apartadosBean.codigos[a.id]}" maxlength="12"
-                                                         placeholder="Código del cliente" styleClass="mj-codigo-entrada"/>
+                                                         placeholder="Código del cliente" styleClass="mj-codigo-entrada">
+                                                <p:ajax event="change" process="@this" global="false"/>
+                                            </p:inputText>
                                             <p:commandButton value="#{a.conSaldo ? 'Cobrar resto y entregar' : 'Entregar'}" action="#{apartadosBean.entregar(a.id)}"
                                                              process="@form" update=":panelTablero"/>
                                         </div>

@@ -92,6 +92,7 @@ public class PlatillosBean implements Serializable {
         copia.setCosto(seleccionado.getCosto());
         copia.setCantidadEstimada(seleccionado.getCantidadEstimada());
         copia.setCantidadRestante(seleccionado.getCantidadRestante());
+        copia.setMenudia(seleccionado.getMenudia());
         platillo = copia;
         categoriaId = seleccionado.getCategoriaid() == null ? null : seleccionado.getCategoriaid().getId();
         disponible = seleccionado.getEstado() != null && seleccionado.getEstado() == 1;

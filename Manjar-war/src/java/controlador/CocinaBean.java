@@ -9,8 +9,10 @@ import javax.faces.context.FacesContext;
 import javax.faces.view.ViewScoped;
 import javax.inject.Inject;
 import javax.inject.Named;
+import logicaneg.ApartadoVista;
 import logicaneg.ComandaVista;
 import logicaneg.Constantes;
+import logicaneg.MApartado;
 import logicaneg.MComanda;
 import logicaneg.MEstablecimiento;
 import logicaneg.ReglaNegocioException;
@@ -36,6 +38,9 @@ public class CocinaBean implements Serializable {
     private MComanda mComanda;
 
     @EJB
+    private MApartado mApartado;
+
+    @EJB
     private MEstablecimiento mEstablecimiento;
 
     @Inject
@@ -47,6 +52,11 @@ public class CocinaBean implements Serializable {
     private List<ComandaVista> pendientes = new ArrayList<>();
     private List<ComandaVista> enPreparacion = new ArrayList<>();
     private List<ComandaVista> listas = new ArrayList<>();
+    /** Apartados de clientes de hoy: pagados (por empezar), preparándose, listos y los que aún esperan el anticipo. */
+    private List<ApartadoVista> apartadosPendientes = new ArrayList<>();
+    private List<ApartadoVista> apartadosEnPreparacion = new ArrayList<>();
+    private List<ApartadoVista> apartadosListos = new ArrayList<>();
+    private List<ApartadoVista> apartadosPorConfirmar = new ArrayList<>();
     private boolean cargado;
     private boolean tuvoAcceso;
 
@@ -104,9 +114,24 @@ public class CocinaBean implements Serializable {
         pendientes = new ArrayList<>();
         enPreparacion = new ArrayList<>();
         listas = new ArrayList<>();
+        apartadosPendientes = new ArrayList<>();
+        apartadosEnPreparacion = new ArrayList<>();
+        apartadosListos = new ArrayList<>();
+        apartadosPorConfirmar = new ArrayList<>();
         cargado = true;
         if (e == null) {
             return;
+        }
+        for (ApartadoVista a : mApartado.tableroCocina(e.getId())) {
+            if (a.isPendiente()) {
+                apartadosPorConfirmar.add(a);
+            } else if (a.isPagado()) {
+                apartadosPendientes.add(a);
+            } else if (a.isPreparando()) {
+                apartadosEnPreparacion.add(a);
+            } else if (a.isListo()) {
+                apartadosListos.add(a);
+            }
         }
         for (ComandaVista c : mComanda.tablero(e.getId())) {
             if (c.isPendiente()) {
@@ -140,9 +165,44 @@ public class CocinaBean implements Serializable {
         return listas;
     }
 
+    public List<ApartadoVista> getApartadosPendientes() {
+        asegurarCarga();
+        return apartadosPendientes;
+    }
+
+    public List<ApartadoVista> getApartadosEnPreparacion() {
+        asegurarCarga();
+        return apartadosEnPreparacion;
+    }
+
+    public List<ApartadoVista> getApartadosListos() {
+        asegurarCarga();
+        return apartadosListos;
+    }
+
+    public List<ApartadoVista> getApartadosPorConfirmar() {
+        asegurarCarga();
+        return apartadosPorConfirmar;
+    }
+
+    /** Todo lo que hay en las tres columnas: comandas y apartados (los que esperan anticipo no cuentan: no se preparan aún). */
     public int getTotal() {
         asegurarCarga();
-        return pendientes.size() + enPreparacion.size() + listas.size();
+        return pendientes.size() + enPreparacion.size() + listas.size()
+                + apartadosPendientes.size() + apartadosEnPreparacion.size() + apartadosListos.size();
+    }
+
+    /** Número de la columna "Pendientes": comandas y apartados pagados por empezar. */
+    public int getTotalPendientes() {
+        return getPendientes().size() + apartadosPendientes.size();
+    }
+
+    public int getTotalEnPreparacion() {
+        return getEnPreparacion().size() + apartadosEnPreparacion.size();
+    }
+
+    public int getTotalListas() {
+        return getListas().size() + apartadosListos.size();
     }
 
     // ------------------------------------------------------------------
@@ -162,6 +222,37 @@ public class CocinaBean implements Serializable {
 
     public void regresarAPreparacion(Integer comandaId) {
         cambiar(comandaId, Constantes.COMANDA_EN_PREPARACION);
+    }
+
+    // Apartados de clientes: la cocina anota el avance y el cliente lo ve en su pantalla
+    public void empezarApartado(Integer apartadoId) {
+        cambiarApartado(apartadoId, Constantes.APARTADO_PREPARANDO);
+    }
+
+    public void terminarApartado(Integer apartadoId) {
+        cambiarApartado(apartadoId, Constantes.APARTADO_LISTO);
+    }
+
+    public void regresarApartadoAPendiente(Integer apartadoId) {
+        cambiarApartado(apartadoId, Constantes.APARTADO_PAGADO);
+    }
+
+    public void regresarApartadoAPreparacion(Integer apartadoId) {
+        cambiarApartado(apartadoId, Constantes.APARTADO_PREPARANDO);
+    }
+
+    private void cambiarApartado(Integer apartadoId, String destino) {
+        Establecimiento e = sucursal();
+        if (e == null) {
+            Mensajes.error("Esta pantalla ya no tiene acceso. Abre de nuevo el enlace de la cocina.");
+            return;
+        }
+        try {
+            mApartado.cambiarAvanceCocina(e.getId(), apartadoId, destino);
+        } catch (ReglaNegocioException ex) {
+            Mensajes.error(ex.getMessage());
+        }
+        refrescar();
     }
 
     private void cambiar(Integer comandaId, String destino) {

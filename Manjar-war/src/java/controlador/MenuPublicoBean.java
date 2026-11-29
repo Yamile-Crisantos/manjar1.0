@@ -8,7 +8,9 @@ import javax.inject.Inject;
 import javax.inject.Named;
 import logicaneg.Contacto;
 import logicaneg.MEstablecimiento;
+import logicaneg.MenuDia;
 import logicaneg.MPlatillo;
+import logicaneg.ServicioDia;
 import logicaneg.Temas;
 import modelo.Establecimiento;
 import modelo.Platillo;
@@ -52,6 +54,7 @@ public class MenuPublicoBean {
     private Establecimiento marca;
     private boolean marcaCargada;
     private List<Grupo> grupos;
+    private List<ServicioDia> servicios;
 
     /** Una categoría con sus platillos, para mostrar el menú agrupado. */
     public static class Grupo {
@@ -204,6 +207,9 @@ public class MenuPublicoBean {
                 Grupo actual = null;
                 // mPlatillo.listar ya viene ordenado por categoría y nombre
                 for (Platillo p : mPlatillo.listar(est.getId())) {
+                    if (MenuDia.normalizar(p.getMenudia()) != null) {
+                        continue; // el desayuno y la comida del día salen arriba, en su propio bloque con horario
+                    }
                     String cat = p.getCategoriaid() == null ? "Otros" : p.getCategoriaid().getNombre();
                     if (actual == null || !actual.getCategoria().equals(cat)) {
                         actual = new Grupo(cat, grupos.size() + 1);
@@ -216,11 +222,23 @@ public class MenuPublicoBean {
         return grupos;
     }
 
+    /** El desayuno y la comida del día del negocio, con su horario y los platillos que todavía hay (vacío si no publicó ninguno). */
+    public List<ServicioDia> getServicios() {
+        if (servicios == null) {
+            Establecimiento est = getEstablecimiento();
+            servicios = est == null ? new ArrayList<ServicioDia>() : mPlatillo.serviciosDelDia(est.getId());
+        }
+        return servicios;
+    }
+
     /** Platillos del negocio que se muestra. */
     public int getTotalPlatillos() {
         int total = 0;
         for (Grupo g : getGrupos()) {
             total += g.getPlatillos().size();
+        }
+        for (ServicioDia sd : getServicios()) {
+            total += sd.getItems().size() + sd.getAgotados();
         }
         return total;
     }
@@ -233,6 +251,9 @@ public class MenuPublicoBean {
                     total++;
                 }
             }
+        }
+        for (ServicioDia sd : getServicios()) {
+            total += sd.getItems().size();
         }
         return total;
     }
@@ -268,5 +289,6 @@ public class MenuPublicoBean {
         this.marcaCargada = false;
         this.marca = null;
         this.grupos = null;
+        this.servicios = null;
     }
 }

@@ -109,6 +109,16 @@ public class Establecimiento implements Serializable {
     @Size(max = 160)
     @Column(name = "Aviso")
     private String aviso;
+    /** Horario del desayuno del día, en minutos desde la medianoche (null = 7:00 a 12:00). */
+    @Column(name = "DESAYUNOINI")
+    private Integer desayunoIni;
+    @Column(name = "DESAYUNOFIN")
+    private Integer desayunoFin;
+    /** Horario de la comida del día, en minutos desde la medianoche (null = 13:00 a 17:00). */
+    @Column(name = "COMIDAINI")
+    private Integer comidaIni;
+    @Column(name = "COMIDAFIN")
+    private Integer comidaFin;
     /** Clave secreta de la pantalla de cocina de esta sucursal (la pantalla compartida entra con ella, sin cuenta). */
     @Size(max = 64)
     @Column(name = "TOKENCOCINA")
@@ -271,6 +281,38 @@ public class Establecimiento implements Serializable {
 
     public void setFacebook(String facebook) {
         this.facebook = facebook;
+    }
+
+    public Integer getDesayunoIni() {
+        return desayunoIni;
+    }
+
+    public void setDesayunoIni(Integer desayunoIni) {
+        this.desayunoIni = desayunoIni;
+    }
+
+    public Integer getDesayunoFin() {
+        return desayunoFin;
+    }
+
+    public void setDesayunoFin(Integer desayunoFin) {
+        this.desayunoFin = desayunoFin;
+    }
+
+    public Integer getComidaIni() {
+        return comidaIni;
+    }
+
+    public void setComidaIni(Integer comidaIni) {
+        this.comidaIni = comidaIni;
+    }
+
+    public Integer getComidaFin() {
+        return comidaFin;
+    }
+
+    public void setComidaFin(Integer comidaFin) {
+        this.comidaFin = comidaFin;
     }
 
     public String getAviso() {

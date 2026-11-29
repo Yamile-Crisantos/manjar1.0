@@ -11,7 +11,9 @@
             <ui:define name="metadata">
                 <f:metadata>
                     <f:viewParam name="q" value="#{menuPublicoBean.codigo}"/>
+                    <f:viewParam name="plato" value="#{apartarBean.platoInicial}"/>
                     <f:viewAction action="#{menuPublicoBean.recordar}"/>
+                    <f:viewAction action="#{apartarBean.precargar}"/>
                 </f:metadata>
             </ui:define>
 
@@ -95,7 +97,7 @@
                             </div>
 
                             <h:panelGroup id="panelCarta" layout="block" styleClass="mj-carta">
-                                <h:panelGroup layout="block" styleClass="mj-vacio" rendered="#{empty apartarBean.grupos}">
+                                <h:panelGroup layout="block" styleClass="mj-vacio" rendered="#{empty apartarBean.grupos and empty apartarBean.servicios}">
                                     No hay platillos disponibles por ahora.
                                 </h:panelGroup>
 
@@ -107,6 +109,46 @@
                                 </h:panelGroup>
 
                                 <h:form id="formCarta">
+                                    <!-- Desayuno y comida del día: con su horario y un botón para apartarlos -->
+                                    <ui:repeat var="sv" value="#{apartarBean.servicios}">
+                                        <section class="mj-menudia-serv #{sv.abierto ? 'abierto' : ''} #{sv.sePuedeApartar ? '' : 'cerrado'}">
+                                            <header class="mj-menudia-cab">
+                                                <div>
+                                                    <p class="mj-eyebrow"><h:outputText value="#{sv.titulo}"/></p>
+                                                    <h3 class="mj-carta-cat">Horario: #{sv.horario} h</h3>
+                                                </div>
+                                                <span class="mj-menudia-estado">#{sv.estadoTexto}</span>
+                                            </header>
+                                            <div class="mj-menudia-items">
+                                                <ui:repeat var="it" value="#{sv.items}">
+                                                    <article class="mj-menudia-item #{apartarBean.cantidadEnPedido(it.id) gt 0 ? 'en-pedido' : ''}">
+                                                        <h:panelGroup rendered="#{it.conImagen}">
+                                                            <img class="mj-menudia-foto" src="#{fmt.imagen(it.imagenUrl)}" alt="" loading="lazy"/>
+                                                        </h:panelGroup>
+                                                        <h:panelGroup rendered="#{not it.conImagen}">
+                                                            <span class="mj-menudia-foto mj-plato-ico" aria-hidden="true"><i class="mj-ico i-#{fmt.icono(it.categoria)}"></i></span>
+                                                        </h:panelGroup>
+                                                        <div class="mj-menudia-txt">
+                                                            <div class="mj-plato-top">
+                                                                <h4><h:outputText value="#{it.nombre}"/></h4>
+                                                                <span class="mj-precio">$<h:outputText value="#{it.precio}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2"/></h:outputText></span>
+                                                            </div>
+                                                            <p><h:outputText value="#{it.descripcion}"/></p>
+                                                            <span class="manjar-muted">
+                                                                <h:outputText value="Quedan #{it.restante}. " rendered="#{it.conControl}"/>
+                                                                <h:outputText value="En tu pedido: #{apartarBean.cantidadEnPedido(it.id)}" rendered="#{apartarBean.cantidadEnPedido(it.id) gt 0}"/>
+                                                            </span>
+                                                            <p:commandButton value="#{apartarBean.cantidadEnPedido(it.id) gt 0 ? 'Agregar otra' : 'Apartar'}"
+                                                                             rendered="#{sv.sePuedeApartar}"
+                                                                             action="#{apartarBean.agregar(it.id)}" process="@this"
+                                                                             update=":formApartado:panelResumen :formApartado:panelCarrito :formApartado:panelHora :panelCarta"/>
+                                                        </div>
+                                                    </article>
+                                                </ui:repeat>
+                                            </div>
+                                        </section>
+                                    </ui:repeat>
+
                                     <ui:repeat var="g" value="#{apartarBean.grupos}" varStatus="gs">
                                         <section class="mj-carta-grupo" data-cat="#{gs.index}">
                                             <h3 class="mj-carta-cat"><h:outputText value="#{g.categoria}"/></h3>
@@ -115,7 +157,7 @@
                                                     <div class="mj-plato #{apartarBean.cantidadEnPedido(it.id) gt 0 ? 'en-pedido' : ''}">
                                                         <p:commandLink styleClass="mj-plato-toque" title="Agregar #{it.nombre}"
                                                                        action="#{apartarBean.agregar(it.id)}" process="@this"
-                                                                       update=":formApartado:panelResumen :formApartado:panelCarrito :panelCarta">
+                                                                       update=":formApartado:panelResumen :formApartado:panelCarrito :formApartado:panelHora :panelCarta">
                                                             <h:panelGroup rendered="#{it.conImagen}">
                                                                 <img class="mj-plato-foto" src="#{fmt.imagen(it.imagenUrl)}" alt="" loading="lazy"/>
                                                             </h:panelGroup>
@@ -166,15 +208,18 @@
                                             <span class="mj-ayuda">Si comes en el negocio no necesitas mesa: te la asignan al llegar.</span>
                                         </div>
 
-                                        <div class="manjar-field mj-hora">
+                                        <h:panelGroup id="panelHora" layout="block" styleClass="manjar-field mj-hora">
                                             <p:outputLabel for="hora" value="¿A qué hora pasas por tu pedido? (hoy)"/>
                                             <p:selectOneMenu id="hora" value="#{apartarBean.hora}">
                                                 <f:selectItems value="#{apartarBean.horas}"/>
                                             </p:selectOneMenu>
-                                            <h:panelGroup layout="block" styleClass="manjar-muted" rendered="#{empty apartarBean.horas}">
-                                                Ya no hay horarios disponibles para recoger hoy. Vuelve a apartar mañana.
+                                            <h:panelGroup layout="block" styleClass="manjar-muted" rendered="#{not empty apartarBean.avisoHorario}">
+                                                #{apartarBean.avisoHorario}
                                             </h:panelGroup>
-                                        </div>
+                                            <h:panelGroup layout="block" styleClass="manjar-muted" rendered="#{not empty apartarBean.mensajeHoras}">
+                                                #{apartarBean.mensajeHoras}
+                                            </h:panelGroup>
+                                        </h:panelGroup>
 
                                         <h:panelGroup id="panelCarrito" layout="block" styleClass="mj-carrito">
                                             <h:panelGroup layout="block" styleClass="mj-vacio" rendered="#{empty apartarBean.carrito}">
@@ -189,14 +234,14 @@
                                                     <div class="mj-linea-ctl">
                                                         <p:commandButton icon="ui-icon-minus" title="Quitar una" styleClass="manjar-btn-sec"
                                                                          action="#{apartarBean.menos(l)}" process="@this"
-                                                                         update=":formApartado:panelResumen :formApartado:panelCarrito :panelCarta"/>
+                                                                         update=":formApartado:panelResumen :formApartado:panelCarrito :formApartado:panelHora :panelCarta"/>
                                                         <span class="mj-cant"><h:outputText value="#{l.cantidad}"/></span>
                                                         <p:commandButton icon="ui-icon-plus" title="Agregar una" styleClass="manjar-btn-sec"
                                                                          action="#{apartarBean.mas(l)}" process="@this"
-                                                                         update=":formApartado:panelResumen :formApartado:panelCarrito :panelCarta"/>
+                                                                         update=":formApartado:panelResumen :formApartado:panelCarrito :formApartado:panelHora :panelCarta"/>
                                                         <p:commandButton icon="ui-icon-trash" title="Quitar del apartado" styleClass="manjar-btn-peligro"
                                                                          action="#{apartarBean.quitar(l)}" process="@this"
-                                                                         update=":formApartado:panelResumen :formApartado:panelCarrito :panelCarta"/>
+                                                                         update=":formApartado:panelResumen :formApartado:panelCarrito :formApartado:panelHora :panelCarta"/>
                                                     </div>
                                                 </div>
                                             </ui:repeat>
@@ -269,13 +314,14 @@
                                                 <span class="mj-estado e-#{a.estado}">#{a.estadoTexto}</span>
                                             </header>
 
-                                            <!-- Barra de avance: pedido tomado, en preparación, listo, entregado -->
+                                            <!-- Barra de avance: pedido tomado, pago recibido, en preparación, listo, entregado -->
                                             <h:panelGroup layout="block" styleClass="mj-progreso" rendered="#{a.paso gt 0}">
-                                                <ol class="mj-pasos-barra paso-#{a.paso}">
+                                                <ol class="mj-pasos-barra cinco paso-#{a.paso}">
                                                     <li class="#{a.paso gt 1 ? 'hecho' : 'actual'}"><span>Pedido tomado</span></li>
-                                                    <li class="#{a.paso gt 2 ? 'hecho' : (a.paso == 2 ? 'actual' : '')}"><span>En preparación</span></li>
-                                                    <li class="#{a.paso gt 3 ? 'hecho' : (a.paso == 3 ? 'actual' : '')}"><span>Listo</span></li>
-                                                    <li class="#{a.paso ge 4 ? 'hecho' : ''}"><span>Entregado</span></li>
+                                                    <li class="#{a.paso gt 2 ? 'hecho' : (a.paso == 2 ? 'actual' : '')}"><span>#{a.conSaldo ? 'Anticipo recibido' : 'Pago recibido'}</span></li>
+                                                    <li class="#{a.paso gt 3 ? 'hecho' : (a.paso == 3 ? 'actual' : '')}"><span>En preparación</span></li>
+                                                    <li class="#{a.paso gt 4 ? 'hecho' : (a.paso == 4 ? 'actual' : '')}"><span>Listo</span></li>
+                                                    <li class="#{a.paso ge 5 ? 'hecho' : ''}"><span>Entregado</span></li>
                                                 </ol>
                                             </h:panelGroup>
 
@@ -298,11 +344,11 @@
                                                     <span>Total</span>
                                                     <strong>$<h:outputText value="#{a.total}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2"/></h:outputText></strong>
                                                 </div>
-                                                <h:panelGroup layout="block" styleClass="mj-desglose-fila" rendered="#{a.conSaldo and (a.pendiente or a.pagado or a.listo or a.entregado)}">
+                                                <h:panelGroup layout="block" styleClass="mj-desglose-fila" rendered="#{a.conSaldo and (a.activo or a.entregado)}">
                                                     <span>#{a.pendiente ? 'Anticipo por pagar' : 'Anticipo pagado'}</span>
                                                     <strong>$<h:outputText value="#{a.anticipo}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2"/></h:outputText></strong>
                                                 </h:panelGroup>
-                                                <h:panelGroup layout="block" styleClass="mj-desglose-fila" rendered="#{a.conSaldo and (a.pendiente or a.pagado or a.listo)}">
+                                                <h:panelGroup layout="block" styleClass="mj-desglose-fila" rendered="#{a.conSaldo and a.activo}">
                                                     <span>Resto al recoger</span>
                                                     <strong>$<h:outputText value="#{a.saldo}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2"/></h:outputText></strong>
                                                 </h:panelGroup>
@@ -318,7 +364,10 @@
                                                 Se libera en #{a.minutosParaVencer} min si no se paga.
                                             </h:panelGroup>
                                             <h:panelGroup layout="block" styleClass="mj-apartado-nota ok" rendered="#{a.pagado}">
-                                                #{a.conSaldo ? 'Anticipo recibido.' : 'Pago recibido.'} Estamos preparando tu pedido y te avisaremos aquí cuando esté listo.
+                                                #{a.conSaldo ? 'Anticipo recibido.' : 'Pago recibido.'} Tu pedido ya está en cola de la cocina; te avisaremos aquí cuando empiecen a prepararlo y cuando esté listo.
+                                            </h:panelGroup>
+                                            <h:panelGroup layout="block" styleClass="mj-apartado-nota ok" rendered="#{a.preparando}">
+                                                Ya estamos preparando tu pedido. Te avisaremos aquí cuando esté listo.
                                             </h:panelGroup>
                                             <h:panelGroup layout="block" styleClass="mj-apartado-nota ok" rendered="#{a.listo}">
                                                 ¡Tu pedido está listo! Muestra el código <strong>#{a.codigoVisible}</strong> al recogerlo<h:outputText value=" y paga el resto." rendered="#{a.conSaldo}"/>

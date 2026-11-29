@@ -64,13 +64,13 @@
                         </h:panelGroup>
 
                         <h:panelGroup layout="block" styleClass="mj-cocina-vacio" rendered="#{cocinaBean.autorizado and cocinaBean.total == 0}">
-                            No hay comandas por preparar.
+                            No hay comandas ni apartados por preparar.
                         </h:panelGroup>
 
                         <h:panelGroup layout="block" styleClass="mj-cocina-cols" rendered="#{cocinaBean.autorizado}">
 
                             <section class="mj-cocina-col">
-                                <h2>Pendientes <span class="mj-cocina-n">#{cocinaBean.pendientes.size()}</span></h2>
+                                <h2>Pendientes <span class="mj-cocina-n">#{cocinaBean.totalPendientes}</span></h2>
                                 <ui:repeat var="c" value="#{cocinaBean.pendientes}">
                                     <article class="mj-ticket cocina e-#{c.estado} #{c.minutosEspera ge 20 ? 'tarde' : (c.minutosEspera ge 10 ? 'demora' : '')}">
                                         <header class="mj-ticket-cab">
@@ -89,10 +89,32 @@
                                         </div>
                                     </article>
                                 </ui:repeat>
+
+                                <ui:repeat var="a" value="#{cocinaBean.apartadosPendientes}">
+                                    <article class="mj-ticket cocina apartado e-#{a.estado} #{a.minutosParaRecoger le 20 ? 'pronto' : ''}">
+                                        <header class="mj-ticket-cab">
+                                            <div><span class="mj-etq-apartado">Apartado</span> <h:outputText value=" · #{a.clientePrimerNombre}"/></div>
+                                            <span class="mj-espera">recoge #{fmt.hora(a.horaRecoleccion)}</span>
+                                        </header>
+                                        <div class="mj-apartado-chips">
+                                            <span class="mj-chip-tipo #{a.aqui ? 'aqui' : ''}">#{a.tipoEntregaTexto}</span>
+                                            <span class="manjar-muted"><h:outputText value="en #{a.minutosParaRecoger} min" rendered="#{a.minutosParaRecoger gt 0}"/><h:outputText value="ya es la hora" rendered="#{a.minutosParaRecoger le 0}"/></span>
+                                        </div>
+                                        <ul class="mj-ticket-lineas">
+                                            <ui:repeat var="l" value="#{a.lineas}">
+                                                <li><b>#{l.cantidad} ×</b> <h:outputText value="#{l.nombre}"/></li>
+                                            </ui:repeat>
+                                        </ul>
+                                        <div class="mj-ticket-pie"><span class="manjar-muted">Pedido de un cliente, ya con anticipo.</span></div>
+                                        <div class="mj-ticket-acc">
+                                            <p:commandButton value="Empezar" action="#{cocinaBean.empezarApartado(a.id)}" process="@this" update=":tablero"/>
+                                        </div>
+                                    </article>
+                                </ui:repeat>
                             </section>
 
                             <section class="mj-cocina-col">
-                                <h2>En preparación <span class="mj-cocina-n">#{cocinaBean.enPreparacion.size()}</span></h2>
+                                <h2>En preparación <span class="mj-cocina-n">#{cocinaBean.totalEnPreparacion}</span></h2>
                                 <ui:repeat var="c" value="#{cocinaBean.enPreparacion}">
                                     <article class="mj-ticket cocina e-#{c.estado} #{c.minutosEspera ge 20 ? 'tarde' : (c.minutosEspera ge 10 ? 'demora' : '')}">
                                         <header class="mj-ticket-cab">
@@ -113,10 +135,34 @@
                                         </div>
                                     </article>
                                 </ui:repeat>
+
+                                <ui:repeat var="a" value="#{cocinaBean.apartadosEnPreparacion}">
+                                    <article class="mj-ticket cocina apartado e-#{a.estado} #{a.minutosParaRecoger le 20 ? 'pronto' : ''}">
+                                        <header class="mj-ticket-cab">
+                                            <div><span class="mj-etq-apartado">Apartado</span> <h:outputText value=" · #{a.clientePrimerNombre}"/></div>
+                                            <span class="mj-espera">recoge #{fmt.hora(a.horaRecoleccion)}</span>
+                                        </header>
+                                        <div class="mj-apartado-chips">
+                                            <span class="mj-chip-tipo #{a.aqui ? 'aqui' : ''}">#{a.tipoEntregaTexto}</span>
+                                            <span class="manjar-muted"><h:outputText value="en #{a.minutosParaRecoger} min" rendered="#{a.minutosParaRecoger gt 0}"/><h:outputText value="ya es la hora" rendered="#{a.minutosParaRecoger le 0}"/></span>
+                                        </div>
+                                        <ul class="mj-ticket-lineas">
+                                            <ui:repeat var="l" value="#{a.lineas}">
+                                                <li><b>#{l.cantidad} ×</b> <h:outputText value="#{l.nombre}"/></li>
+                                            </ui:repeat>
+                                        </ul>
+                                        <div class="mj-ticket-pie"><span class="manjar-muted">Pedido de un cliente: el cliente ve que ya lo preparan.</span></div>
+                                        <div class="mj-ticket-acc">
+                                            <p:commandButton value="Lista" action="#{cocinaBean.terminarApartado(a.id)}" process="@this" update=":tablero"/>
+                                            <p:commandButton value="Regresar a pendiente" styleClass="manjar-btn-sec"
+                                                             action="#{cocinaBean.regresarApartadoAPendiente(a.id)}" process="@this" update=":tablero"/>
+                                        </div>
+                                    </article>
+                                </ui:repeat>
                             </section>
 
                             <section class="mj-cocina-col">
-                                <h2>Listas <span class="mj-cocina-n">#{cocinaBean.listas.size()}</span></h2>
+                                <h2>Listas <span class="mj-cocina-n">#{cocinaBean.totalListas}</span></h2>
                                 <ui:repeat var="c" value="#{cocinaBean.listas}">
                                     <article class="mj-ticket cocina e-#{c.estado}">
                                         <header class="mj-ticket-cab">
@@ -135,7 +181,47 @@
                                         </div>
                                     </article>
                                 </ui:repeat>
+
+                                <ui:repeat var="a" value="#{cocinaBean.apartadosListos}">
+                                    <article class="mj-ticket cocina apartado e-#{a.estado} #{a.minutosParaRecoger le 20 ? 'pronto' : ''}">
+                                        <header class="mj-ticket-cab">
+                                            <div><span class="mj-etq-apartado">Apartado</span> <h:outputText value=" · #{a.clientePrimerNombre}"/></div>
+                                            <span class="mj-espera">recoge #{fmt.hora(a.horaRecoleccion)}</span>
+                                        </header>
+                                        <div class="mj-apartado-chips">
+                                            <span class="mj-chip-tipo #{a.aqui ? 'aqui' : ''}">#{a.tipoEntregaTexto}</span>
+                                            <span class="manjar-muted"><h:outputText value="en #{a.minutosParaRecoger} min" rendered="#{a.minutosParaRecoger gt 0}"/><h:outputText value="ya es la hora" rendered="#{a.minutosParaRecoger le 0}"/></span>
+                                        </div>
+                                        <ul class="mj-ticket-lineas">
+                                            <ui:repeat var="l" value="#{a.lineas}">
+                                                <li><b>#{l.cantidad} ×</b> <h:outputText value="#{l.nombre}"/></li>
+                                            </ui:repeat>
+                                        </ul>
+                                        <div class="mj-ticket-pie"><span class="manjar-muted">Esperando que el cliente pase por él.</span></div>
+                                        <div class="mj-ticket-acc">
+                                            <p:commandButton value="Regresar a preparación" styleClass="manjar-btn-sec"
+                                                             action="#{cocinaBean.regresarApartadoAPreparacion(a.id)}" process="@this" update=":tablero"/>
+                                        </div>
+                                    </article>
+                                </ui:repeat>
                             </section>
+                        </h:panelGroup>
+
+                        <h:panelGroup layout="block" styleClass="mj-cocina-porconfirmar"
+                                      rendered="#{cocinaBean.autorizado and not empty cocinaBean.apartadosPorConfirmar}">
+                            <h2>Apartados por confirmar <span class="mj-cocina-n">#{cocinaBean.apartadosPorConfirmar.size()}</span></h2>
+                            <p class="manjar-muted">Los clientes ya apartaron, pero el negocio todavía no recibe su anticipo. No los prepares aún:
+                                pasan a «Pendientes» solos cuando se confirme.</p>
+                            <ul>
+                                <ui:repeat var="a" value="#{cocinaBean.apartadosPorConfirmar}">
+                                    <li>
+                                        <b>#{fmt.hora(a.horaRecoleccion)}</b> · <h:outputText value="#{a.clientePrimerNombre}"/> ·
+                                        <ui:repeat var="l" value="#{a.lineas}" varStatus="ls">
+                                            <h:outputText value="#{l.cantidad} × #{l.nombre}#{ls.last ? '' : ', '}"/>
+                                        </ui:repeat>
+                                    </li>
+                                </ui:repeat>
+                            </ul>
                         </h:panelGroup>
                     </h:form>
                 </h:panelGroup>

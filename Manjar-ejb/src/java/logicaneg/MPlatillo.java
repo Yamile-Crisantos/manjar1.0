@@ -83,11 +83,56 @@ public class MPlatillo {
             if (restante != null && restante == 0) {
                 continue;
             }
-            items.add(new ItemMenu(p.getId(), p.getNombre(), p.getDescripcion(),
-                    p.getCategoriaid() == null ? "" : p.getCategoriaid().getNombre(), p.getPrecio(), restante,
-                    p.getImagenurl()));
+            items.add(itemDe(p, restante));
         }
         return items;
+    }
+
+    private ItemMenu itemDe(Platillo p, Integer restante) {
+        return new ItemMenu(p.getId(), p.getNombre(), p.getDescripcion(),
+                p.getCategoriaid() == null ? "" : p.getCategoriaid().getNombre(), p.getPrecio(), restante,
+                p.getImagenurl(), p.getMenudia());
+    }
+
+    /**
+     * El desayuno y la comida del día del negocio (los que tengan al menos un platillo marcado), con su horario y los
+     * platillos que todavía se pueden pedir. Lo ve cualquiera que abra el menú del negocio.
+     */
+    public List<ServicioDia> serviciosDelDia(Integer establecimientoId) {
+        List<ServicioDia> salida = new java.util.ArrayList<>();
+        Establecimiento est = establecimientoId == null ? null : em.find(Establecimiento.class, establecimientoId);
+        if (est == null) {
+            return salida;
+        }
+        int ahora = MenuDia.minutosDelDia(new Date());
+        for (String servicio : new String[]{Constantes.MENU_DESAYUNO, Constantes.MENU_COMIDA}) {
+            List<Platillo> r = em.createQuery(
+                    "SELECT p FROM Platillo p WHERE p.establecimientoid.id = :e AND p.menudia = :s "
+                    + "ORDER BY p.nombre", Platillo.class)
+                    .setParameter("e", establecimientoId).setParameter("s", servicio).getResultList();
+            if (r.isEmpty()) {
+                continue;
+            }
+            ServicioDia sd = new ServicioDia(servicio, MenuDia.ventana(est, servicio), ahora);
+            for (Platillo p : r) {
+                Integer restante = valor(p.getCantidadEstimada()) > 0 ? valor(p.getCantidadRestante()) : null;
+                boolean disponible = p.getEstado() != null && p.getEstado() == Constantes.PLATILLO_DISPONIBLE
+                        && (restante == null || restante > 0);
+                if (disponible) {
+                    sd.getItems().add(itemDe(p, restante));
+                } else {
+                    sd.contarAgotado();
+                }
+            }
+            salida.add(sd);
+        }
+        return salida;
+    }
+
+    /** Horario ({inicio, fin} en minutos) del desayuno o de la comida del día de un negocio. */
+    public int[] ventanaMenuDia(Integer establecimientoId, String servicio) {
+        Establecimiento est = establecimientoId == null ? null : em.find(Establecimiento.class, establecimientoId);
+        return MenuDia.ventana(est, MenuDia.normalizar(servicio));
     }
 
     /** Platillos de la sucursal para administrarlos (con costo y porciones): solo Dueño o Gerente de esa sucursal. */
@@ -210,6 +255,9 @@ public class MPlatillo {
         if (datos.getCosto() != null && (datos.getCosto().signum() < 0 || datos.getCosto().compareTo(PRECIO_MAXIMO) > 0)) {
             throw new ReglaNegocioException("El costo debe ser 0 o mayor.");
         }
+        if (!MenuDia.esValido(datos.getMenudia())) {
+            throw new ReglaNegocioException("Elige si es parte del desayuno o de la comida del día, o déjalo como platillo normal.");
+        }
         int estimada = datos.getCantidadEstimada() == null ? 0 : datos.getCantidadEstimada();
         if (estimada < 0) {
             throw new ReglaNegocioException("Las porciones del día no pueden ser negativas.");
@@ -261,6 +309,7 @@ public class MPlatillo {
         p.setCantidadEstimada(estimada);
         p.setCantidadRestante(restante);
         p.setCategoriaid(categoria);
+        p.setMenudia(MenuDia.normalizar(datos.getMenudia()));
         p.setEstado(disponible && !agotadoPorConteo ? Constantes.PLATILLO_DISPONIBLE : Constantes.PLATILLO_AGOTADO);
 
         if (nuevo) {
@@ -435,10 +484,11 @@ public class MPlatillo {
             if (llevaControl(p)) {
                 Number apartadas = (Number) em.createQuery(
                         "SELECT COALESCE(SUM(d.cantidad), 0) FROM Detalleapartado d WHERE d.platilloid.id = :p "
-                        + "AND d.apartadoid.horarecoleccion >= :inicio AND d.apartadoid.estado IN (:pendiente, :pagado, :listo)")
+                        + "AND d.apartadoid.horarecoleccion >= :inicio AND d.apartadoid.estado IN (:pendiente, :pagado, :preparando, :listo)")
                         .setParameter("p", p.getId()).setParameter("inicio", inicio)
                         .setParameter("pendiente", Constantes.APARTADO_PENDIENTE)
-                        .setParameter("pagado", Constantes.APARTADO_PAGADO).setParameter("listo", Constantes.APARTADO_LISTO)
+                        .setParameter("pagado", Constantes.APARTADO_PAGADO)
+                        .setParameter("preparando", Constantes.APARTADO_PREPARANDO).setParameter("listo", Constantes.APARTADO_LISTO)
                         .getSingleResult();
                 int libres = Math.max(0, valor(p.getCantidadEstimada()) - apartadas.intValue());
                 p.setCantidadRestante(libres);
