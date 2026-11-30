@@ -391,11 +391,13 @@ public class MApartado {
         a.setEstado(destino);
         if (!retroceso) {
             if (Constantes.APARTADO_PREPARANDO.equals(destino)) {
-                notificar(a, Constantes.NOTIF_PREPARANDO, "Ya estamos preparando tu pedido " + codigoVisible(a) + " en "
+                notificar(a, Constantes.NOTIF_PREPARANDO, "Ya estamos preparando tu pedido n.º " + a.getId() + " (" + codigoVisible(a) + ") en "
                         + a.getEstablecimientoid().getNombre() + ". Te avisamos cuando esté listo.", ahora);
             } else {
-                notificar(a, Constantes.NOTIF_LISTO, "¡Tu pedido " + codigoVisible(a) + " ya está listo! Pasa a recogerlo a "
-                        + a.getEstablecimientoid().getNombre() + ".", ahora);
+                boolean aqui = Constantes.ENTREGA_AQUI.equals(a.getTipoentrega());
+                notificar(a, Constantes.NOTIF_LISTO, "¡Tu pedido n.º " + a.getId() + " (" + codigoVisible(a) + ") ya está listo! "
+                        + (aqui ? "Pasa a " + a.getEstablecimientoid().getNombre() + ": ya puedes comer aquí. Dile al mesero que tu pedido es el n.º " + a.getId() + "."
+                                : "Pasa a recogerlo a " + a.getEstablecimientoid().getNombre() + "."), ahora);
             }
         }
         em.flush();

@@ -5656,3 +5656,15 @@ a.mj-negocio-item:hover {
         height: 76px;
     }
 }
+
+/* Número de orden (apartados): se ve a simple vista en cocina, mesero y dueño */
+.mj-num-orden {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #fff4e8;
+    color: #8f2f12;
+    font-weight: 700;
+    font-size: .95em;
+}
+.mj-cocina-body .mj-ticket .mj-num-orden { background: #fff4e8; color: #8f2f12; }

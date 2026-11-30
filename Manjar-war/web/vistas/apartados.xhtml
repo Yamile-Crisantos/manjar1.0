@@ -57,6 +57,7 @@
                                             <div>
                                                 <span class="mj-codigo">#{a.codigoVisible}</span>
                                                 <span class="manjar-muted"><h:outputText value="#{a.clienteNombre}"/></span>
+                                                <span class="mj-num-orden">n.º #{a.id}</span>
                                             </div>
                                             <span class="mj-espera">se libera en #{a.minutosParaVencer} min</span>
                                         </header>
@@ -89,6 +90,7 @@
                                             <div>
                                                 <span class="mj-codigo">#{a.codigoVisible}</span>
                                                 <span class="manjar-muted"><h:outputText value="#{a.clienteNombre}"/></span>
+                                                <span class="mj-num-orden">n.º #{a.id}</span>
                                             </div>
                                             <span class="mj-espera">hora: #{fmt.hora(a.horaRecoleccion)}</span>
                                         </header>
@@ -119,6 +121,7 @@
                                         <header class="mj-apartado-cab">
                                             <div>
                                                 <span class="manjar-muted"><h:outputText value="#{a.clienteNombre}"/></span>
+                                                <span class="mj-num-orden">n.º #{a.id}</span>
                                             </div>
                                             <span class="mj-espera">hora: #{fmt.hora(a.horaRecoleccion)}</span>
                                         </header>

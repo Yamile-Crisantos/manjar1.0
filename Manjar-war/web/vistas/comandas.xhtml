@@ -247,7 +247,7 @@
                                         <ui:repeat var="a" value="#{comandasBean.apartados}">
                                             <article class="mj-ticket apartado estado-#{a.estado}">
                                                 <header class="mj-ticket-cab">
-                                                    <div><span class="mj-etq-apartado">Apartado</span> <h:outputText value=" · #{a.clientePrimerNombre}"/></div>
+                                                    <div><span class="mj-etq-apartado">Apartado</span> <b class="mj-num-orden">n.º #{a.id}</b><h:outputText value=" · #{a.clientePrimerNombre}"/></div>
                                                     <span class="mj-estado e-#{a.estado}">#{a.estadoTexto}</span>
                                                 </header>
                                                 <div class="mj-apartado-chips">
