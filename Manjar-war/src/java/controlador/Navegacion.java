@@ -7,9 +7,9 @@ import java.util.regex.Pattern;
  */
 public final class Navegacion {
 
-    /** Solo se aceptan destinos internos como /vistas/apartar o /vistas/apartar?q=fonda-lupe-7k3m2q */
+    /** Solo se aceptan destinos internos como /vistas/apartar, /vistas/apartar?q=fonda-lupe-7k3m2q o, para apartar un platillo del menú del día, /vistas/apartar?q=fonda-lupe-7k3m2q&plato=12 */
     private static final Pattern DESTINO_VALIDO =
-            Pattern.compile("^/vistas/[a-z]+(-[a-z]+)*(\\?q=[a-z0-9]+(-[a-z0-9]+)*)?$");
+            Pattern.compile("^/vistas/[a-z]+(-[a-z]+)*(\\?q=[a-z0-9]+(-[a-z0-9]+)*(&plato=[0-9]{1,9})?)?$");
     private static final int DESTINO_MAX = 120;
 
     private Navegacion() {

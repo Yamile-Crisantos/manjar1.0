@@ -75,6 +75,10 @@ public class Platillo implements Serializable {
     @Size(max = 500)
     @Column(name = "IMAGENURL")
     private String imagenurl;
+    /** null = platillo normal; DESAYUNO o COMIDA = forma parte del desayuno o la comida del día (con su horario). */
+    @Size(max = 10)
+    @Column(name = "MENUDIA")
+    private String menudia;
     @OneToMany(cascade = CascadeType.ALL, mappedBy = "platilloid")
     private List<Detalleapartado> detalleapartadoList;
     @OneToMany(cascade = CascadeType.ALL, mappedBy = "platilloid")
@@ -97,6 +101,14 @@ public class Platillo implements Serializable {
         this.id = id;
         this.nombre = nombre;
         this.precio = precio;
+    }
+
+    public String getMenudia() {
+        return menudia;
+    }
+
+    public void setMenudia(String menudia) {
+        this.menudia = menudia;
     }
 
     public String getImagenurl() {

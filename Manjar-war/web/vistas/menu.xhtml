@@ -75,6 +75,55 @@
                         </span>
                     </h:panelGroup>
 
+                    <!-- Desayuno y comida del día: horario, foto y un botón para apartarlos -->
+                    <h:panelGroup layout="block" styleClass="mj-menudia" rendered="#{not empty menuPublicoBean.servicios}">
+                        <ui:repeat var="sv" value="#{menuPublicoBean.servicios}">
+                            <section class="mj-menudia-serv #{sv.abierto ? 'abierto' : ''} #{sv.sePuedeApartar ? '' : 'cerrado'}">
+                                <header class="mj-menudia-cab">
+                                    <div>
+                                        <p class="mj-eyebrow"><h:outputText value="#{sv.titulo}"/></p>
+                                        <h2 class="mj-titulo-seccion">Horario: #{sv.horario} h</h2>
+                                    </div>
+                                    <span class="mj-menudia-estado">#{sv.estadoTexto}</span>
+                                </header>
+                                <h:panelGroup layout="block" styleClass="mj-vacio" rendered="#{sv.agotado}">
+                                    Por hoy ya se acabó. Mañana vuelve a estar disponible.
+                                </h:panelGroup>
+                                <div class="mj-menudia-items">
+                                    <ui:repeat var="it" value="#{sv.items}">
+                                        <article class="mj-menudia-item">
+                                            <h:panelGroup rendered="#{it.conImagen}">
+                                                <img class="mj-menudia-foto" src="#{fmt.imagen(it.imagenUrl)}" alt="" loading="lazy"/>
+                                            </h:panelGroup>
+                                            <h:panelGroup rendered="#{not it.conImagen}">
+                                                <span class="mj-menudia-foto mj-plato-ico" aria-hidden="true"><i class="mj-ico i-#{fmt.icono(it.categoria)}"></i></span>
+                                            </h:panelGroup>
+                                            <div class="mj-menudia-txt">
+                                                <div class="mj-plato-top">
+                                                    <h3><h:outputText value="#{it.nombre}"/></h3>
+                                                    <span class="mj-precio">$<h:outputText value="#{it.precio}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2"/></h:outputText></span>
+                                                </div>
+                                                <p><h:outputText value="#{it.descripcion}"/></p>
+                                                <h:panelGroup layout="block" styleClass="mj-plato-pie" rendered="#{it.conControl and it.restante le 5}">
+                                                    <h:outputText value="Últimas porciones" styleClass="manjar-badge aviso"/>
+                                                </h:panelGroup>
+                                                <h:panelGroup layout="block" styleClass="mj-menudia-acc" rendered="#{sv.sePuedeApartar and not sesion.personal}">
+                                                    <h:link value="Apartar" outcome="/vistas/apartar" styleClass="manjar-btn" rendered="#{sesion.autenticado}">
+                                                        <f:param name="q" value="#{menuPublicoBean.establecimiento.codigoQR}"/>
+                                                        <f:param name="plato" value="#{it.id}"/>
+                                                    </h:link>
+                                                    <h:link value="Inicia sesión para apartar" outcome="/vistas/acceso" styleClass="manjar-btn" rendered="#{not sesion.autenticado}">
+                                                        <f:param name="destino" value="/vistas/apartar?q=#{menuPublicoBean.establecimiento.codigoQR}&amp;plato=#{it.id}"/>
+                                                    </h:link>
+                                                </h:panelGroup>
+                                            </div>
+                                        </article>
+                                    </ui:repeat>
+                                </div>
+                            </section>
+                        </ui:repeat>
+                    </h:panelGroup>
+
                     <h:panelGroup layout="block" styleClass="mj-nota" rendered="#{not sesion.autenticado}">
                         ¿Quieres apartar platillos? Es gratis crear tu cuenta.
                         <h:link value="Crea tu cuenta de cliente" outcome="/vistas/registro">
@@ -86,7 +135,7 @@
                         </h:link>.
                     </h:panelGroup>
 
-                    <h:panelGroup layout="block" rendered="#{empty menuPublicoBean.grupos}" styleClass="mj-vacio">
+                    <h:panelGroup layout="block" rendered="#{empty menuPublicoBean.grupos and empty menuPublicoBean.servicios}" styleClass="mj-vacio">
                         Este negocio todavía no ha publicado su menú.
                     </h:panelGroup>
 

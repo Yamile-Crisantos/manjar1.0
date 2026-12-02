@@ -87,6 +87,8 @@
 
                         <p:column headerText="Categoría" sortBy="#{pl.categoriaid.nombre}">
                             #{pl.categoriaid.nombre}
+                            <h:outputText value=" Desayuno del día" styleClass="manjar-badge aviso" rendered="#{pl.menudia == 'DESAYUNO'}"/>
+                            <h:outputText value=" Comida del día" styleClass="manjar-badge aviso" rendered="#{pl.menudia == 'COMIDA'}"/>
                         </p:column>
 
                         <p:column headerText="Precio" sortBy="#{pl.precio}" styleClass="manjar-num">
@@ -179,6 +181,16 @@
                                 <f:selectItems value="#{platillosBean.categorias}" var="c"
                                                itemValue="#{c.id}" itemLabel="#{c.nombre}"/>
                             </p:selectOneMenu>
+                        </div>
+                        <div class="manjar-field">
+                            <p:outputLabel for="menudia" value="¿Es parte del menú del día?"/>
+                            <p:selectOneMenu id="menudia" value="#{platillosBean.platillo.menudia}">
+                                <f:selectItem itemLabel="No, es un platillo normal" itemValue=""/>
+                                <f:selectItem itemLabel="Desayuno del día" itemValue="DESAYUNO"/>
+                                <f:selectItem itemLabel="Comida del día" itemValue="COMIDA"/>
+                            </p:selectOneMenu>
+                            <span class="manjar-muted">Los del menú del día salen destacados arriba del menú, con su foto y un botón para apartarlos
+                                dentro del horario que configuraste en «Mi negocio».</span>
                         </div>
                         <div class="manjar-row">
                             <div class="manjar-field">

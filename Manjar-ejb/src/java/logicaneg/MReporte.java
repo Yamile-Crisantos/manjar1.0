@@ -234,10 +234,10 @@ public class MReporte {
             r.setPorCobrar(contar("SELECT COUNT(c) FROM Comanda c WHERE c.establecimientoid.id = :e AND c.estado <> :x AND c.fechacobro IS NULL",
                     e.getId(), "x", Constantes.COMANDA_CANCELADA));
             r.setApartadosActivos(em.createQuery(
-                    "SELECT COUNT(a) FROM Apartado a WHERE a.establecimientoid.id = :e AND (a.estado IN (:g, :l) "
+                    "SELECT COUNT(a) FROM Apartado a WHERE a.establecimientoid.id = :e AND (a.estado IN (:g, :r, :l) "
                     + "OR (a.estado = :p AND a.fechacreacion >= :limite))", Long.class)
                     .setParameter("e", e.getId()).setParameter("g", Constantes.APARTADO_PAGADO)
-                    .setParameter("l", Constantes.APARTADO_LISTO).setParameter("p", Constantes.APARTADO_PENDIENTE)
+                    .setParameter("r", Constantes.APARTADO_PREPARANDO).setParameter("l", Constantes.APARTADO_LISTO).setParameter("p", Constantes.APARTADO_PENDIENTE)
                     .setParameter("limite", limitePendiente).getSingleResult());
             r.setPlatillosDisponibles(contar("SELECT COUNT(p) FROM Platillo p WHERE p.establecimientoid.id = :e AND p.estado = :s",
                     e.getId(), "s", Constantes.PLATILLO_DISPONIBLE));

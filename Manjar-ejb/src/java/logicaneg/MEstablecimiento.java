@@ -237,6 +237,15 @@ public class MEstablecimiento {
             throw new ReglaNegocioException("Elige un estilo de la lista para tu menú.");
         }
 
+        String errorDesayuno = MenuDia.validarHorario("desayuno del día", d.getDesayunoIni(), d.getDesayunoFin());
+        if (errorDesayuno != null) {
+            throw new ReglaNegocioException(errorDesayuno);
+        }
+        String errorComida = MenuDia.validarHorario("comida del día", d.getComidaIni(), d.getComidaFin());
+        if (errorComida != null) {
+            throw new ReglaNegocioException(errorComida);
+        }
+
         String telefono = Contacto.normalizarTelefono(d.getTelefono(), "teléfono");
         String whatsapp = Contacto.normalizarWhatsapp(d.getWhatsapp(), "número de WhatsApp");
         String instagram = Contacto.normalizarInstagram(d.getInstagram());
@@ -256,6 +265,10 @@ public class MEstablecimiento {
         e.setInstagram(instagram);
         e.setFacebook(facebook);
         e.setAviso(aviso);
+        e.setDesayunoIni(d.getDesayunoIni());
+        e.setDesayunoFin(d.getDesayunoFin());
+        e.setComidaIni(d.getComidaIni());
+        e.setComidaFin(d.getComidaFin());
         establecimientoFacade.edit(e);
         return e;
     }
