@@ -11,10 +11,12 @@ import javax.ejb.EJB;
 import javax.faces.view.ViewScoped;
 import javax.inject.Inject;
 import javax.inject.Named;
+import logicaneg.ApartadoVista;
 import logicaneg.ComandaVista;
 import logicaneg.Constantes;
 import logicaneg.ItemMenu;
 import logicaneg.LineaPedido;
+import logicaneg.MApartado;
 import logicaneg.MComanda;
 import logicaneg.MPlatillo;
 import logicaneg.ReglaNegocioException;
@@ -106,6 +108,9 @@ public class ComandasBean implements Serializable {
     @EJB
     private MPlatillo mPlatillo;
 
+    @EJB
+    private MApartado mApartado;
+
     @Inject
     private SesionBean sesion;
 
@@ -117,6 +122,8 @@ public class ComandasBean implements Serializable {
     private final Map<Integer, ItemMenu> menuPorId = new LinkedHashMap<>();
     private List<ComandaVista> activas = new ArrayList<>();
     private List<ComandaVista> terminadas = new ArrayList<>();
+    /** Apartados de clientes de hoy, ya pagados: el mesero anota su avance (preparando, listo) igual que la cocina. */
+    private List<ApartadoVista> apartados = new ArrayList<>();
     private boolean soloMias;
 
     @PostConstruct
@@ -147,6 +154,50 @@ public class ComandasBean implements Serializable {
         Integer filtro = filtroMesero();
         activas = mComanda.activas(est, filtro);
         terminadas = mComanda.terminadasHoy(est, filtro);
+        refrescarApartados(est);
+    }
+
+    private void refrescarApartados(Integer est) {
+        apartados = new ArrayList<>();
+        try {
+            for (ApartadoVista a : mApartado.enCocina(est, sesion.getUsuarioId())) {
+                if (a.isConfirmado()) { // los que aún esperan el anticipo no se preparan todavía
+                    apartados.add(a);
+                }
+            }
+        } catch (ReglaNegocioException e) {
+            Mensajes.error(e.getMessage());
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Apartados de clientes (mismo avance que la cocina)
+    // ------------------------------------------------------------------
+    public void empezarApartado(Integer apartadoId) {
+        avanzarApartado(apartadoId, Constantes.APARTADO_PREPARANDO, "en preparación");
+    }
+
+    public void apartadoListo(Integer apartadoId) {
+        avanzarApartado(apartadoId, Constantes.APARTADO_LISTO, "listo");
+    }
+
+    private void avanzarApartado(Integer apartadoId, String destino, String texto) {
+        try {
+            ApartadoVista a = mApartado.cambiarAvance(sesion.getEstablecimientoId(), sesion.getUsuarioId(), apartadoId, destino);
+            Mensajes.info("Apartado de " + a.getClientePrimerNombre() + " " + texto + ". Se avisó al cliente.");
+        } catch (ReglaNegocioException e) {
+            Mensajes.error(e.getMessage());
+        }
+        refrescar();
+    }
+
+    public List<ApartadoVista> getApartados() {
+        return apartados;
+    }
+
+    /** Apartados que todavía no se entregan (para el contador de la pestaña). */
+    public int getTotalApartados() {
+        return apartados.size();
     }
 
     private Integer filtroMesero() {

@@ -19,7 +19,8 @@ import logicaneg.ReglaNegocioException;
 /**
  * Pantalla del Gerente (y del Dueño) para los apartados de su sucursal: HU-15 (ver los pedidos apartados y
  * pagados antes de prepararlos), HU-16 (confirmar la entrega con el código del comprobante) y el aviso de
- * "pedido listo" de HU-17. También registra el pago del anticipo (HU-13).
+ * "pedido listo" de HU-17. También registra el pago del anticipo (HU-13). Una vez pagado, el apartado llega solo a la
+ * pantalla de cocina y a la del mesero; aquí también se puede pasar a "en preparación" y a "listo".
  *
  * La sucursal y el usuario salen de la sesión y MApartado los vuelve a comprobar en cada acción.
  */
@@ -65,7 +66,7 @@ public class ApartadosBean implements Serializable {
             for (ApartadoVista a : activos) {
                 if (a.isPendiente()) {
                     porPagar.add(a);
-                } else if (a.isPagado()) {
+                } else if (a.isPagado() || a.isPreparando()) {
                     porPreparar.add(a);
                 } else if (a.isListo()) {
                     listos.add(a);
@@ -115,6 +116,18 @@ public class ApartadosBean implements Serializable {
     // ------------------------------------------------------------------
     // Listo, entregar y cancelar
     // ------------------------------------------------------------------
+    /** La cocina (o quien atiende) empieza a preparar el pedido; el cliente ve el avance. */
+    public void empezar(Integer apartadoId) {
+        try {
+            ApartadoVista a = mApartado.cambiarAvance(sesion.getEstablecimientoId(), sesion.getUsuarioId(), apartadoId,
+                    Constantes.APARTADO_PREPARANDO);
+            Mensajes.info("Apartado " + a.getCodigoVisible() + " en preparación. Se avisó al cliente.");
+        } catch (ReglaNegocioException e) {
+            Mensajes.error(e.getMessage());
+        }
+        refrescar();
+    }
+
     public void marcarListo(Integer apartadoId) {
         try {
             ApartadoVista a = mApartado.marcarListo(sesion.getEstablecimientoId(), sesion.getUsuarioId(), apartadoId);

@@ -4545,7 +4545,7 @@ body.manjar {
 }
 
 /* ---------- Fondo con luz suave ---------- */
-body.manjar:not(.mj-comensal) {
+body.manjar:not(.mj-comensal):not(.mj-cocina-body) {
     background:
         radial-gradient(880px 420px at 92% -140px, rgba(204, 78, 39, .11), transparent 70%),
         radial-gradient(720px 380px at -10% 160px, rgba(242, 162, 131, .14), transparent 72%),
@@ -5419,3 +5419,252 @@ a.mj-negocio-item:hover {
         justify-content: center;
     }
 }
+
+/* ---------- Apartados: avance de cocina, menú del día y actualización automática ---------- */
+
+/* Aviso y botón de la actualización automática de apartados */
+.mj-sondeo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px 14px;
+    margin: 0 0 10px;
+    font-size: 13px;
+}
+
+/* Nuevo estado: el pedido se está preparando (el anticipo ya está pagado) */
+.mj-estado.e-PREPARANDO {
+    background: #fbe7de;
+    border-color: #f0c2ae;
+    color: var(--mj-primary-dark);
+}
+
+.mj-apartado.e-PREPARANDO,
+.mj-ticket.apartado.e-PREPARANDO {
+    border-left-color: var(--mj-accent);
+}
+
+.mj-ticket.apartado.e-PAGADO,
+.mj-ticket.apartado.e-LISTO {
+    border-left-color: var(--mj-ok);
+}
+
+.mj-ticket.apartado.e-PENDIENTE {
+    border-left-color: var(--mj-warn);
+}
+
+/* La barra de avance del cliente ahora tiene cinco pasos */
+.mj-pasos-barra.cinco {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.mj-pasos-barra.cinco li {
+    font-size: 11.5px;
+    padding-left: 2px;
+    padding-right: 2px;
+}
+
+.mj-pasos-barra.paso-3 li.actual::before {
+    background: var(--mj-primary);
+    box-shadow: 0 0 0 4px rgba(204, 78, 39, .18);
+}
+
+.mj-pasos-barra.paso-4 li.actual::before {
+    background: var(--mj-ok);
+    box-shadow: 0 0 0 4px rgba(61, 107, 75, .2);
+}
+
+/* Apartados dentro de la pantalla de cocina y la del mesero */
+.mj-etq-apartado {
+    display: inline-block;
+    padding: 1px 9px;
+    border-radius: 999px;
+    background: var(--mj-primary);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+}
+
+.mj-ticket.cocina.apartado.pronto {
+    border-color: #e0a62b;
+    background: #fff6dc;
+}
+
+.mj-ticket.apartado .mj-apartado-chips {
+    margin-top: 6px;
+}
+
+.mj-cocina-porconfirmar {
+    margin-top: 22px;
+    padding: 14px 18px;
+    border: 1px dashed #6b5a4e;
+    border-radius: var(--mj-radius);
+    color: #fff4e8;
+}
+
+.mj-cocina-porconfirmar h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 6px;
+    color: #fff4e8;
+    font-size: 18px;
+}
+
+.mj-cocina-porconfirmar p {
+    margin: 0 0 8px;
+    color: #d8c9bb;
+}
+
+.mj-cocina-porconfirmar ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 16px;
+    line-height: 1.7;
+}
+
+.mj-apartados-mesero {
+    margin: 0 0 18px;
+}
+
+/* ---------- Menú del día: desayuno y comida del día con horario, foto y botón para apartar ---------- */
+.mj-menudia {
+    display: grid;
+    gap: 16px;
+    margin: 18px 0 8px;
+}
+
+.mj-menudia-serv {
+    padding: 16px 18px 18px;
+    border: 1px solid var(--mj-accent);
+    border-radius: var(--mj-radius);
+    background: var(--mj-tint);
+    box-shadow: var(--mj-shadow);
+}
+
+.mj-menudia-serv.cerrado {
+    border-color: var(--mj-border-strong);
+    background: var(--mj-surface, #fff);
+    opacity: .85;
+}
+
+.mj-menudia-cab {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px 14px;
+    margin-bottom: 12px;
+}
+
+.mj-menudia-cab h2,
+.mj-menudia-cab h3 {
+    margin: 2px 0 0;
+    font-size: 18px;
+}
+
+.mj-menudia-estado {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--mj-border-strong);
+    background: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.mj-menudia-serv.abierto .mj-menudia-estado {
+    background: var(--mj-ok-bg);
+    border-color: #b9d3c0;
+    color: var(--mj-ok);
+}
+
+.mj-menudia-items {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+}
+
+.mj-menudia-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 10px;
+    border: 1px solid var(--mj-border);
+    border-radius: var(--mj-radius);
+    background: #fff;
+}
+
+.mj-menudia-item.en-pedido {
+    border-color: var(--mj-primary);
+    box-shadow: 0 0 0 2px rgba(204, 78, 39, .15);
+}
+
+.mj-menudia-foto {
+    flex: none;
+    width: 96px;
+    height: 96px;
+    border-radius: calc(var(--mj-radius) - 2px);
+    object-fit: cover;
+    background: var(--mj-tint);
+}
+
+.mj-menudia-foto.mj-plato-ico {
+    display: grid;
+    place-items: center;
+}
+
+.mj-menudia-txt {
+    flex: 1;
+    min-width: 0;
+}
+
+.mj-menudia-txt h3,
+.mj-menudia-txt h4 {
+    margin: 0;
+    font-size: 16px;
+    overflow-wrap: anywhere;
+}
+
+.mj-menudia-txt p {
+    margin: 4px 0 6px;
+    font-size: 14px;
+    color: var(--mj-muted);
+    overflow-wrap: anywhere;
+}
+
+.mj-menudia-txt p:empty {
+    display: none;
+}
+
+.mj-menudia-acc {
+    margin-top: 8px;
+}
+
+@media (max-width: 560px) {
+    .mj-menudia-items {
+        grid-template-columns: 1fr;
+    }
+
+    .mj-menudia-foto {
+        width: 76px;
+        height: 76px;
+    }
+}
+
+/* Número de orden (apartados): se ve a simple vista en cocina, mesero y dueño */
+.mj-num-orden {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #fff4e8;
+    color: #8f2f12;
+    font-weight: 700;
+    font-size: .95em;
+}
+.mj-cocina-body .mj-ticket .mj-num-orden { background: #fff4e8; color: #8f2f12; }

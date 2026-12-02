@@ -19,7 +19,9 @@ import logicaneg.ItemMenu;
 import logicaneg.LineaPedido;
 import logicaneg.MApartado;
 import logicaneg.MPlatillo;
+import logicaneg.MenuDia;
 import logicaneg.NotificacionVista;
+import logicaneg.ServicioDia;
 import logicaneg.ReglaNegocioException;
 import modelo.Establecimiento;
 
@@ -111,6 +113,10 @@ public class ApartarBean implements Serializable {
 
     private final List<Linea> carrito = new ArrayList<>();
     private List<Grupo> grupos = new ArrayList<>();
+    /** El desayuno y la comida del día del negocio (con su horario), para apartarlos desde arriba del menú. */
+    private List<ServicioDia> servicios = new ArrayList<>();
+    /** Platillo que trae el enlace (?plato=) desde el menú público: se agrega solo al pedido al abrir la pantalla. */
+    private Integer platoInicial;
     private final Map<Integer, ItemMenu> menuPorId = new LinkedHashMap<>();
     private List<String> horas = new ArrayList<>();
     private String hora;
@@ -141,10 +147,15 @@ public class ApartarBean implements Serializable {
     public void refrescarMenu() {
         menuPorId.clear();
         grupos = new ArrayList<>();
+        servicios = new ArrayList<>();
         if (negocioId != null) {
+            servicios = mPlatillo.serviciosDelDia(negocioId);
             Map<String, Grupo> porCategoria = new LinkedHashMap<>();
             for (ItemMenu it : mPlatillo.disponibles(negocioId)) {
                 menuPorId.put(it.getId(), it);
+                if (it.isDelMenuDia()) {
+                    continue; // se aparta desde "Desayuno / Comida del día", arriba del menú
+                }
                 Grupo g = porCategoria.get(it.getCategoria());
                 if (g == null) {
                     g = new Grupo(it.getCategoria());
@@ -157,9 +168,13 @@ public class ApartarBean implements Serializable {
         calcularHoras();
     }
 
-    /** Horas de recolección de hoy: cada 15 minutos, empezando con la anticipación mínima. */
+    /**
+     * Horas de recolección de hoy: cada 15 minutos, empezando con la anticipación mínima. Si el pedido lleva el
+     * desayuno o la comida del día, solo salen las horas de ese horario.
+     */
     private void calcularHoras() {
         List<String> nuevas = new ArrayList<>();
+        int[] ventana = ventanaDelPedido();
         Calendar c = Calendar.getInstance();
         c.add(Calendar.MINUTE, MApartado.ANTICIPACION_MIN);
         c.set(Calendar.SECOND, 0);
@@ -169,13 +184,71 @@ public class ApartarBean implements Serializable {
             c.add(Calendar.MINUTE, 15 - resto);
         }
         int dia = c.get(Calendar.DAY_OF_YEAR);
-        while (c.get(Calendar.DAY_OF_YEAR) == dia && nuevas.size() < 48) {
-            nuevas.add(String.format("%02d:%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE)));
+        while (c.get(Calendar.DAY_OF_YEAR) == dia && nuevas.size() < 96) {
+            int minutos = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE);
+            if (ventana == null || (minutos >= ventana[0] && minutos <= ventana[1])) {
+                nuevas.add(String.format("%02d:%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE)));
+            }
             c.add(Calendar.MINUTE, 15);
         }
         horas = nuevas;
         if (hora == null || !horas.contains(hora)) {
             hora = horas.isEmpty() ? null : horas.get(0);
+        }
+    }
+
+    /**
+     * El horario en que se puede recoger lo que hay en el pedido: null si no lleva nada del menú del día;
+     * si lleva desayuno y comida a la vez, un rango vacío (no se pueden recoger juntos).
+     */
+    private int[] ventanaDelPedido() {
+        int[] r = null;
+        for (Linea l : carrito) {
+            ItemMenu it = menuPorId.get(l.platilloId);
+            if (it == null || !it.isDelMenuDia()) {
+                continue;
+            }
+            int[] v = mPlatillo.ventanaMenuDia(negocioId, it.getMenuDia());
+            r = r == null ? v : new int[]{Math.max(r[0], v[0]), Math.min(r[1], v[1])};
+        }
+        return r;
+    }
+
+    /** true si el pedido mezcla desayuno y comida del día: sus horarios no coinciden. */
+    public boolean isConflictoMenuDia() {
+        int[] v = ventanaDelPedido();
+        return v != null && v[0] > v[1];
+    }
+
+    /** Aviso bajo la hora de recolección cuando el pedido lleva algo del menú del día. Vacío si no aplica. */
+    public String getAvisoHorario() {
+        int[] v = ventanaDelPedido();
+        if (v == null || v[0] > v[1]) {
+            return null;
+        }
+        return "Tu pedido lleva el menú del día: se recoge de " + MenuDia.rango(v) + ".";
+    }
+
+    /** Por qué no hay horas para elegir (null si sí hay). */
+    public String getMensajeHoras() {
+        if (!horas.isEmpty()) {
+            return null;
+        }
+        if (isConflictoMenuDia()) {
+            return "El desayuno y la comida del día se recogen a horas distintas. Aparta cada uno por separado.";
+        }
+        int[] v = ventanaDelPedido();
+        if (v != null) {
+            return "Ya no hay horas disponibles hoy dentro del horario del menú del día (" + MenuDia.rango(v)
+                    + "). Quítalo del pedido o vuelve a apartar mañana.";
+        }
+        return "Ya no hay horarios disponibles para recoger hoy. Vuelve a apartar mañana.";
+    }
+
+    /** Se ejecuta al abrir la pantalla desde el botón «Apartar» del menú público: agrega ese platillo al pedido. */
+    public void precargar() {
+        if (platoInicial != null && negocioId != null) {
+            agregar(platoInicial);
         }
     }
 
@@ -189,6 +262,10 @@ public class ApartarBean implements Serializable {
         Linea l = buscarLinea(platilloId);
         if (l == null) {
             carrito.add(new Linea(it.getId(), it.getNombre(), it.getPrecio()));
+            calcularHoras();
+            if (isConflictoMenuDia()) {
+                Mensajes.aviso("El desayuno y la comida del día se recogen a horas distintas. Aparta cada uno por separado.");
+            }
         } else {
             mas(l);
         }
@@ -213,11 +290,13 @@ public class ApartarBean implements Serializable {
             l.cantidad--;
         } else {
             carrito.remove(l);
+            calcularHoras();
         }
     }
 
     public void quitar(Linea l) {
         carrito.remove(l);
+        calcularHoras();
     }
 
     private Linea buscarLinea(Integer platilloId) {
@@ -414,6 +493,18 @@ public class ApartarBean implements Serializable {
 
     public List<Grupo> getGrupos() {
         return grupos;
+    }
+
+    public List<ServicioDia> getServicios() {
+        return servicios;
+    }
+
+    public Integer getPlatoInicial() {
+        return platoInicial;
+    }
+
+    public void setPlatoInicial(Integer platoInicial) {
+        this.platoInicial = platoInicial;
     }
 
     public List<String> getHoras() {

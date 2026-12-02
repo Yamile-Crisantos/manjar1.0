@@ -25,6 +25,11 @@ public class DatosNegocio implements Serializable {
     private String instagram;
     private String facebook;
     private String aviso;
+    /** Horario del desayuno y de la comida del día, en minutos desde la medianoche. */
+    private Integer desayunoIni = MenuDia.DESAYUNO_INI;
+    private Integer desayunoFin = MenuDia.DESAYUNO_FIN;
+    private Integer comidaIni = MenuDia.COMIDA_INI;
+    private Integer comidaFin = MenuDia.COMIDA_FIN;
 
     /** Copia los datos de un negocio; lo que falte (negocios anteriores) toma el valor predeterminado. */
     public static DatosNegocio de(Establecimiento e) {
@@ -43,6 +48,12 @@ public class DatosNegocio implements Serializable {
         d.instagram = e.getInstagram();
         d.facebook = e.getFacebook();
         d.aviso = e.getAviso();
+        int[] desayuno = MenuDia.ventana(e, Constantes.MENU_DESAYUNO);
+        int[] comida = MenuDia.ventana(e, Constantes.MENU_COMIDA);
+        d.desayunoIni = desayuno[0];
+        d.desayunoFin = desayuno[1];
+        d.comidaIni = comida[0];
+        d.comidaFin = comida[1];
         return d;
     }
 
@@ -158,6 +169,38 @@ public class DatosNegocio implements Serializable {
 
     public void setFacebook(String facebook) {
         this.facebook = facebook;
+    }
+
+    public Integer getDesayunoIni() {
+        return desayunoIni;
+    }
+
+    public void setDesayunoIni(Integer desayunoIni) {
+        this.desayunoIni = desayunoIni;
+    }
+
+    public Integer getDesayunoFin() {
+        return desayunoFin;
+    }
+
+    public void setDesayunoFin(Integer desayunoFin) {
+        this.desayunoFin = desayunoFin;
+    }
+
+    public Integer getComidaIni() {
+        return comidaIni;
+    }
+
+    public void setComidaIni(Integer comidaIni) {
+        this.comidaIni = comidaIni;
+    }
+
+    public Integer getComidaFin() {
+        return comidaFin;
+    }
+
+    public void setComidaFin(Integer comidaFin) {
+        this.comidaFin = comidaFin;
     }
 
     public String getAviso() {

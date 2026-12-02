@@ -65,6 +65,8 @@ public final class Constantes {
     /** Porciones retenidas, esperando el pago del anticipo. */
     public static final String APARTADO_PENDIENTE = "PENDIENTE";
     public static final String APARTADO_PAGADO = "PAGADO";
+    /** La cocina ya empezó a preparar el pedido (lo marca la cocina, el mesero o el negocio). */
+    public static final String APARTADO_PREPARANDO = "PREPARANDO";
     public static final String APARTADO_LISTO = "LISTO";
     public static final String APARTADO_ENTREGADO = "ENTREGADO";
     public static final String APARTADO_CANCELADO = "CANCELADO";
@@ -85,9 +87,18 @@ public final class Constantes {
     public static final String NOTIF_NUEVA = "PENDIENTE";
     public static final String NOTIF_LEIDA = "LEIDA";
     public static final String NOTIF_PAGO = "PAGO_RECIBIDO";
+    public static final String NOTIF_PREPARANDO = "PEDIDO_PREPARANDO";
     public static final String NOTIF_LISTO = "PEDIDO_LISTO";
     public static final String NOTIF_CANCELADO = "APARTADO_CANCELADO";
     public static final String NOTIF_VENCIDO = "APARTADO_VENCIDO";
+
+    // ------------------------------------------------------------------
+    // Menú del día (platillo.MENUDIA)
+    // ------------------------------------------------------------------
+    /** El platillo forma parte del desayuno del día (horario del negocio, por omisión 7:00 a 12:00). */
+    public static final String MENU_DESAYUNO = "DESAYUNO";
+    /** El platillo forma parte de la comida del día (horario del negocio, por omisión 13:00 a 17:00). */
+    public static final String MENU_COMIDA = "COMIDA";
 
     /** Nombre legible del rol, para mostrarlo en pantalla. */
     public static String nombreRol(Integer rol) {

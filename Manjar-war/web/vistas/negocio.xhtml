@@ -134,6 +134,40 @@
                             </div>
 
                             <div class="mj-seccion">
+                                <h2>Desayuno y comida del día</h2>
+                                <p class="mj-seccion-ayuda">
+                                    Marca en «Platillos» cuáles son el desayuno o la comida del día y tus clientes los verán arriba de tu menú, con su foto
+                                    y un botón para apartarlos. Aquí eliges en qué horario se recogen.
+                                </p>
+                            </div>
+                            <div class="mj-dos-col">
+                                <div class="manjar-field">
+                                    <p:outputLabel for="desayunoIni" value="Desayuno del día: de"/>
+                                    <p:selectOneMenu id="desayunoIni" value="#{negocioBean.datos.desayunoIni}">
+                                        <f:selectItems value="#{negocioBean.horasElegibles}"/>
+                                    </p:selectOneMenu>
+                                </div>
+                                <div class="manjar-field">
+                                    <p:outputLabel for="desayunoFin" value="a"/>
+                                    <p:selectOneMenu id="desayunoFin" value="#{negocioBean.datos.desayunoFin}">
+                                        <f:selectItems value="#{negocioBean.horasElegibles}"/>
+                                    </p:selectOneMenu>
+                                </div>
+                                <div class="manjar-field">
+                                    <p:outputLabel for="comidaIni" value="Comida del día: de"/>
+                                    <p:selectOneMenu id="comidaIni" value="#{negocioBean.datos.comidaIni}">
+                                        <f:selectItems value="#{negocioBean.horasElegibles}"/>
+                                    </p:selectOneMenu>
+                                </div>
+                                <div class="manjar-field">
+                                    <p:outputLabel for="comidaFin" value="a"/>
+                                    <p:selectOneMenu id="comidaFin" value="#{negocioBean.datos.comidaFin}">
+                                        <f:selectItems value="#{negocioBean.horasElegibles}"/>
+                                    </p:selectOneMenu>
+                                </div>
+                            </div>
+
+                            <div class="mj-seccion">
                                 <h2>Contacto y horario</h2>
                                 <p class="mj-seccion-ayuda">Lo que llenes aparece en tu menú. Lo que dejes vacío no se muestra.</p>
                             </div>

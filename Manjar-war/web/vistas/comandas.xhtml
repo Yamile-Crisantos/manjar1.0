@@ -45,7 +45,8 @@
                         <button type="button" class="mj-pos-tab activa" data-vista="pedido">Tomar pedido</button>
                         <button type="button" class="mj-pos-tab" data-vista="estado">
                             Comandas
-                            <h:outputText value="#{comandasBean.totalActivas}" styleClass="mj-contador" rendered="#{comandasBean.totalActivas gt 0}"/>
+                            <h:outputText value="#{comandasBean.totalActivas + comandasBean.totalApartados}" styleClass="mj-contador"
+                                          rendered="#{comandasBean.totalActivas + comandasBean.totalApartados gt 0}"/>
                             <h:outputText value="#{comandasBean.totalListas} lista#{comandasBean.totalListas == 1 ? '' : 's'}"
                                           styleClass="mj-contador listas" rendered="#{comandasBean.totalListas gt 0}"/>
                         </button>
@@ -236,6 +237,43 @@
                                         </article>
                                     </ui:repeat>
                                 </div>
+
+                                <!-- Apartados de clientes (en línea): ya pagados, para anotar su avance -->
+                                <h:panelGroup layout="block" styleClass="mj-apartados-mesero" rendered="#{not empty comandasBean.apartados}">
+                                    <h3 class="mj-op-sub">Apartados de clientes <span class="mj-contador">#{comandasBean.apartados.size()}</span></h3>
+                                    <p class="manjar-muted">Pedidos que los clientes apartaron en línea y ya pagaron su anticipo. Anota cuándo empiezan y cuándo
+                                        están listos: el cliente lo ve en su pantalla.</p>
+                                    <div class="mj-tickets">
+                                        <ui:repeat var="a" value="#{comandasBean.apartados}">
+                                            <article class="mj-ticket apartado estado-#{a.estado}">
+                                                <header class="mj-ticket-cab">
+                                                    <div><span class="mj-etq-apartado">Apartado</span> <b class="mj-num-orden">n.º #{a.id}</b><h:outputText value=" · #{a.clientePrimerNombre}"/></div>
+                                                    <span class="mj-estado e-#{a.estado}">#{a.estadoTexto}</span>
+                                                </header>
+                                                <div class="mj-apartado-chips">
+                                                    <span class="mj-chip-tipo #{a.aqui ? 'aqui' : ''}">#{a.tipoEntregaTexto}</span>
+                                                    <span class="manjar-muted">Recoge a las <strong>#{fmt.hora(a.horaRecoleccion)}</strong></span>
+                                                </div>
+                                                <ul class="mj-ticket-lineas">
+                                                    <ui:repeat var="l" value="#{a.lineas}">
+                                                        <li><b>#{l.cantidad} ×</b> <h:outputText value="#{l.nombre}"/></li>
+                                                    </ui:repeat>
+                                                </ul>
+                                                <div class="mj-ticket-acc">
+                                                    <p:commandButton value="Empezar a preparar" styleClass="manjar-btn-sec" rendered="#{a.pagado}"
+                                                                     action="#{comandasBean.empezarApartado(a.id)}" process="@this"
+                                                                     update=":panelActivas :panelContadores"/>
+                                                    <p:commandButton value="Marcar como listo" rendered="#{a.pagado or a.preparando}"
+                                                                     action="#{comandasBean.apartadoListo(a.id)}" process="@this"
+                                                                     update=":panelActivas :panelContadores"/>
+                                                    <span class="manjar-muted" style="align-self:center">
+                                                        <h:outputText value="Esperando al cliente: se entrega en caja con su código." rendered="#{a.listo}"/>
+                                                    </span>
+                                                </div>
+                                            </article>
+                                        </ui:repeat>
+                                    </div>
+                                </h:panelGroup>
 
                                 <h:panelGroup layout="block" rendered="#{not empty comandasBean.terminadas}">
                                     <h3 class="mj-op-sub">Terminadas hoy</h3>

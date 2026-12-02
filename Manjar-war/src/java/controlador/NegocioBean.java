@@ -3,11 +3,15 @@ package controlador;
 import java.io.Serializable;
 import javax.annotation.PostConstruct;
 import javax.ejb.EJB;
+import java.util.ArrayList;
+import java.util.List;
+import javax.faces.model.SelectItem;
 import javax.faces.view.ViewScoped;
 import javax.inject.Inject;
 import javax.inject.Named;
 import logicaneg.DatosNegocio;
 import logicaneg.MEstablecimiento;
+import logicaneg.MenuDia;
 import logicaneg.ReglaNegocioException;
 import modelo.Establecimiento;
 
@@ -51,6 +55,15 @@ public class NegocioBean implements Serializable {
             Mensajes.error(ex.getMessage());
         }
         return null;
+    }
+
+    /** Las horas que se pueden elegir para el desayuno y la comida del día (cada 30 minutos). */
+    public List<SelectItem> getHorasElegibles() {
+        List<SelectItem> r = new ArrayList<>();
+        for (Integer m : MenuDia.horasElegibles()) {
+            r.add(new SelectItem(m, MenuDia.hora(m)));
+        }
+        return r;
     }
 
     /** Lo que se está editando. */
