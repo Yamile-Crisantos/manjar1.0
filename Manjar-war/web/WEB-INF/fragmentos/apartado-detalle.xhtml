@@ -13,7 +13,7 @@
             </div>
             <ul class="mj-ticket-lineas">
                 <ui:repeat var="l" value="#{ap.lineas}">
-                    <li><b>#{l.cantidad} ×</b> <h:outputText value="#{l.nombre}"/></li>
+                    <li><b>#{l.cantidad} ×</b> <h:outputText value="#{l.nombre}"/><em class="mj-ticket-nota"><h:outputText value=" — #{l.nota}" rendered="#{not empty l.nota}"/></em></li>
                 </ui:repeat>
             </ul>
             <footer class="mj-ticket-pie">

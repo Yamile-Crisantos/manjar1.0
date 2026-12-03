@@ -125,6 +125,7 @@
                                                     <ui:repeat var="l" value="#{c.lineas}">
                                                         <li>
                                                             <b>#{l.cantidad} ×</b> <h:outputText value="#{l.nombre}"/>
+                                                            <em class="mj-ticket-nota"><h:outputText value=" — #{l.nota}" rendered="#{not empty l.nota}"/></em>
                                                             <span class="manjar-muted">$<h:outputText value="#{l.subtotal}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2"/></h:outputText></span>
                                                         </li>
                                                     </ui:repeat>

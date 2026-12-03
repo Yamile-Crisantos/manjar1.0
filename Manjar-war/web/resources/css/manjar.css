@@ -64,7 +64,7 @@
     --mj-card: #ffffff;
     --mj-dark: #2e2521;
     --mj-ink: #2e2521;
-    --mj-muted: #7d6e64;
+    --mj-muted: #64574d;
     --mj-border: #eadfd2;
     --mj-border-strong: #d6c6b4;
     --mj-tint: #f7ece0;
@@ -299,7 +299,7 @@ body.manjar {
 
 .manjar a.manjar-login-sec {
     background: transparent;
-    color: var(--mj-primary);
+    color: var(--mj-link, var(--mj-primary-dark));
 }
 
 .manjar a.manjar-login-sec:hover {
@@ -390,7 +390,7 @@ body.manjar {
 
 .manjar a.manjar-btn.manjar-btn-sec {
     background: transparent;
-    color: var(--mj-primary);
+    color: var(--mj-link, var(--mj-primary-dark));
 }
 
 .manjar a.manjar-btn.manjar-btn-sec:hover {
@@ -479,7 +479,7 @@ body.manjar {
 /* Textos de apoyo */
 .mj-eyebrow {
     margin: 0 0 4px;
-    color: var(--mj-accent);
+    color: var(--mj-link, var(--mj-accent));
     font-size: 12.5px;
     font-weight: 600;
     letter-spacing: .12em;
@@ -1674,7 +1674,7 @@ body.manjar .ui-dialog .ui-dialog-content {
 
 .mj-boton.sec {
     background: transparent;
-    color: var(--mj-primary);
+    color: var(--mj-link, var(--mj-primary-dark));
 }
 
 .mj-boton.sec:hover {
@@ -4640,8 +4640,8 @@ body.manjar:not(.mj-comensal):not(.mj-cocina-body) {
 .manjar a.manjar-btn:not(.manjar-btn-sec),
 .manjar .ui-button.ui-state-default:not(.manjar-btn-sec):not(.manjar-btn-peligro),
 .manjar a.manjar-login:not(.manjar-login-sec) {
-    background-image: linear-gradient(180deg, rgba(255, 255, 255, .20), rgba(255, 255, 255, 0) 60%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 6px 14px -4px rgba(46, 37, 33, .38);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(0, 0, 0, .12));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 6px 14px -4px rgba(46, 37, 33, .38);
     transition: transform .15s, box-shadow .15s, background-color .15s;
 }
 
@@ -5668,3 +5668,889 @@ a.mj-negocio-item:hover {
     font-size: .95em;
 }
 .mj-cocina-body .mj-ticket .mj-num-orden { background: #fff4e8; color: #8f2f12; }
+
+/* =====================================================================
+   Cliente: campanita de avisos, pedidos en curso y pedidos anteriores
+   (diseño: lo importante primero, el detalle a un toque; objetivos táctiles de 44 px;
+   en el celular los avisos salen como una hoja inferior)
+   ===================================================================== */
+
+/* Encabezado: quién tiene la sesión y, si es cliente, su campanita */
+.manjar-header-der {
+    display: flex;
+    align-items: center;
+    gap: 4px 10px;
+}
+
+.mj-campana {
+    position: relative;
+}
+
+.mj-campana-form {
+    margin: 0;
+}
+
+.mj-campana-cuerpo {
+    position: relative;
+}
+
+.mj-campana-btn {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--mj-on-dark);
+    cursor: pointer;
+    transition: background .15s;
+}
+
+.mj-campana-btn:hover,
+.mj-campana.abierto .mj-campana-btn {
+    background: rgba(255, 244, 232, .16);
+}
+
+.mj-campana-btn:focus-visible {
+    outline: 2px solid var(--mj-on-dark);
+    outline-offset: 2px;
+}
+
+.mj-campana-ico {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* La insignia solo existe cuando hay avisos nuevos */
+.mj-campana-insignia {
+    position: absolute;
+    top: 3px;
+    right: 1px;
+    box-sizing: border-box;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border: 2px solid var(--mj-dark);
+    border-radius: 999px;
+    background: var(--mj-primary);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+    pointer-events: none;
+}
+
+.mj-campana-fondo {
+    display: none;
+}
+
+.mj-campana-panel {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 1000;
+    box-sizing: border-box;
+    width: min(380px, calc(100vw - 24px));
+    max-height: min(70vh, 520px);
+    overflow: auto;
+    background: var(--mj-card);
+    color: var(--mj-ink);
+    border: 1px solid var(--mj-border-strong);
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(46, 37, 33, .28);
+}
+
+.mj-campana.abierto .mj-campana-panel {
+    display: block;
+}
+
+.mj-campana-cab {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 6px 6px 16px;
+    background: var(--mj-card);
+    border-bottom: 1px solid var(--mj-border);
+}
+
+.mj-campana-cab strong {
+    font-size: 16px;
+}
+
+.mj-campana-acciones {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.mj-campana-cerrar {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--mj-muted);
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.mj-campana-cerrar:hover {
+    background: var(--mj-tint);
+    color: var(--mj-ink);
+}
+
+.manjar .mj-campana .ui-button.mj-campana-todos,
+.manjar .mj-campana .ui-button.mj-campana-ok {
+    min-height: 44px;
+}
+
+.manjar .mj-campana .ui-button.mj-campana-todos .ui-button-text {
+    padding: 0 10px;
+    font-size: 13px;
+}
+
+.mj-campana-lista {
+    padding: 6px 8px 8px;
+}
+
+.mj-campana-vacio {
+    padding: 26px 12px;
+    color: var(--mj-muted);
+    text-align: center;
+}
+
+.mj-campana-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 8px;
+    border-radius: 10px;
+}
+
+.mj-campana-item + .mj-campana-item {
+    margin-top: 4px;
+}
+
+.mj-campana-item.nueva {
+    background: var(--mj-tint);
+}
+
+.mj-campana-item.nueva.listo {
+    background: var(--mj-ok-bg);
+}
+
+.mj-campana-punto {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    margin-top: 6px;
+    border-radius: 50%;
+    background: var(--mj-primary);
+}
+
+.mj-campana-item.listo .mj-campana-punto {
+    background: var(--mj-ok);
+}
+
+.mj-campana-txt {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.mj-campana-msg {
+    font-size: 14.5px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.mj-campana-meta {
+    color: var(--mj-muted);
+    font-size: 12.5px;
+}
+
+.mj-campana-ok {
+    flex: none;
+    align-self: center;
+}
+
+.mj-campana-item.leida {
+    color: var(--mj-muted);
+}
+
+.mj-campana-item.leida .mj-campana-msg {
+    font-size: 13.5px;
+}
+
+.mj-campana-ant {
+    margin-top: 6px;
+    border-top: 1px solid var(--mj-border);
+}
+
+.mj-campana-ant > summary {
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 12px 8px;
+    color: var(--mj-link, var(--mj-primary-dark));
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.mj-campana-pie {
+    padding: 4px 14px 10px;
+    border-top: 1px solid var(--mj-border);
+    text-align: center;
+}
+
+.manjar a.mj-campana-ver {
+    display: inline-block;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 11px 14px;
+    color: var(--mj-link, var(--mj-primary-dark));
+    font-size: 14.5px;
+    font-weight: 600;
+}
+
+/* ---- Pedidos en curso: una tarjeta de ticket más ligera ---- */
+.mj-ap-curso {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mj-ap-curso .mj-apartado-cab,
+.mj-ap-curso .mj-apartado-hora,
+.mj-ap-curso .mj-progreso,
+.mj-ap-curso .mj-apartado-nota,
+.mj-ap-curso .mj-ticket-lineas {
+    margin: 0;
+}
+
+.mj-ap-curso .mj-apartado-cab {
+    align-items: center;
+}
+
+.mj-ap-curso .mj-codigo {
+    font-size: 24px;
+}
+
+.mj-ap-curso .mj-apartado-nota {
+    padding: 10px 12px;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.mj-ap-curso .mj-ticket-lineas {
+    padding-left: 18px;
+}
+
+.mj-paso-texto {
+    display: none;
+    margin-top: 4px;
+    color: var(--mj-muted);
+    font-size: 12.5px;
+    text-align: center;
+}
+
+.mj-ap-pie {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--mj-border-strong);
+}
+
+.mj-ap-total strong {
+    margin-left: 6px;
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+}
+
+.mj-ap-falta {
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: var(--mj-warn-bg);
+    color: var(--mj-warn);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.mj-ap-desglose > summary,
+.mj-hist-item > summary {
+    cursor: pointer;
+}
+
+.mj-ap-desglose > summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--mj-link, var(--mj-primary-dark));
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.mj-ap-curso .mj-ticket-acc .ui-button {
+    min-height: 44px;
+}
+
+/* ---- Pedidos anteriores: filas compactas que se abren con un toque ---- */
+.mj-pos > .mj-pos-historial {
+    display: none;
+}
+
+.mj-pos[data-vista="historial"] > .mj-pos-historial {
+    display: block;
+}
+
+.mj-hist {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 760px;
+}
+
+.mj-hist-item {
+    background: var(--mj-card);
+    border: 1px solid var(--mj-border);
+    border-left: 5px solid var(--mj-border-strong);
+    border-radius: 14px;
+}
+
+.mj-hist-item.e-ENTREGADO {
+    border-left-color: var(--mj-ok);
+}
+
+.mj-hist-item.e-CANCELADO,
+.mj-hist-item.e-VENCIDO {
+    border-left-color: var(--mj-off);
+}
+
+.mj-hist-item > summary {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 12px 14px;
+    list-style: none;
+}
+
+.mj-hist-item > summary::-webkit-details-marker {
+    display: none;
+}
+
+.mj-hist-item > summary:focus-visible {
+    outline: 2px solid var(--mj-primary);
+    outline-offset: 2px;
+    border-radius: 10px;
+}
+
+.mj-hist-cab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.mj-hist-cab .mj-estado {
+    margin-left: auto;
+}
+
+.mj-hist-cab::after {
+    content: "▾";
+    color: var(--mj-muted);
+    font-size: 14px;
+    transition: transform .15s;
+}
+
+.mj-hist-item[open] .mj-hist-cab::after {
+    transform: rotate(180deg);
+}
+
+.mj-hist-neg {
+    font-size: 16px;
+}
+
+.mj-hist-sub {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--mj-muted);
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.mj-hist-sub strong {
+    color: var(--mj-ink);
+}
+
+.mj-hist-resumen {
+    overflow: hidden;
+    color: var(--mj-muted);
+    font-size: 13.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mj-hist-item.e-CANCELADO .mj-hist-resumen,
+.mj-hist-item.e-VENCIDO .mj-hist-resumen {
+    text-decoration: line-through;
+}
+
+.mj-hist-cuerpo {
+    padding: 4px 14px 14px;
+    border-top: 1px dashed var(--mj-border-strong);
+}
+
+.mj-hist-cuerpo .mj-ticket-lineas {
+    margin: 4px 0 8px;
+}
+
+/* ---- Celular ---- */
+@media (max-width: 860px) {
+    /* Los avisos salen como hoja inferior, con fondo que se toca para cerrar */
+    .mj-campana.abierto .mj-campana-fondo {
+        display: block;
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 998;
+        background: rgba(46, 37, 33, .5);
+    }
+
+    .mj-campana-panel {
+        position: fixed;
+        top: auto;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 1001;
+        width: auto;
+        max-height: 82vh;
+        border-width: 1px 0 0;
+        border-radius: 18px 18px 0 0;
+        padding-bottom: env(safe-area-inset-bottom, 0);
+        box-shadow: 0 -8px 28px rgba(46, 37, 33, .3);
+    }
+
+    .manjar-header-der .manjar-context-text small {
+        display: none;
+    }
+
+    .mj-ap-curso .mj-ticket-acc .ui-button {
+        width: 100%;
+    }
+}
+
+@media (max-width: 520px) {
+    /* En cinco pasos los rótulos no caben: se ven los puntos y "Paso 3 de 5" (los rótulos siguen para el lector de pantalla) */
+    .mj-ap-curso .mj-pasos-barra li {
+        padding-top: 28px;
+    }
+
+    .mj-ap-curso .mj-pasos-barra li span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    .mj-paso-texto {
+        display: block;
+    }
+
+    .mj-pos-tab {
+        padding: 6px 8px;
+        font-size: 14.5px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mj-hist-cab::after,
+    .mj-campana-btn {
+        transition: none;
+    }
+}
+
+/* =====================================================================
+   Notas por platillo, pestaña de avisos y modo oscuro del negocio
+   ===================================================================== */
+
+/* ---- Nota por platillo (apartar y comandas): una fila propia, ancha y fácil de tocar ---- */
+.mj-linea-nota {
+    margin-top: 8px;
+}
+
+.manjar .mj-linea-nota .mj-nota-linea {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 15px;
+}
+
+.manjar .mj-linea-nota .mj-nota-linea::placeholder {
+    color: var(--mj-muted);
+    opacity: 1;
+}
+
+.mj-ticket-nota {
+    font-style: normal;
+    font-weight: 600;
+}
+
+/* ---- Pestaña "Avisos" (lo mismo que la campanita, con espacio para leerlo con calma) ---- */
+.mj-pos > .mj-pos-avisos {
+    display: none;
+}
+
+.mj-pos[data-vista="avisos"] > .mj-pos-avisos {
+    display: block;
+}
+
+.mj-av-acciones {
+    display: flex;
+    justify-content: flex-end;
+    max-width: 760px;
+    margin-bottom: 10px;
+}
+
+.mj-av-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 760px;
+}
+
+.mj-av-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    background: var(--mj-card);
+    border: 1px solid var(--mj-border);
+    border-radius: 14px;
+}
+
+.mj-av-item.nueva {
+    background: var(--mj-tint);
+    border-color: var(--mj-border-strong);
+}
+
+.mj-av-item.nueva.listo {
+    background: var(--mj-ok-bg);
+}
+
+.mj-av-punto {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    margin-top: 7px;
+    border-radius: 50%;
+    background: var(--mj-primary);
+}
+
+.mj-av-item.listo .mj-av-punto {
+    background: var(--mj-ok);
+}
+
+.mj-av-txt {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.mj-av-msg {
+    font-size: 15px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.mj-av-meta {
+    color: var(--mj-muted);
+    font-size: 13px;
+}
+
+.mj-av-item.leida {
+    color: var(--mj-muted);
+}
+
+.mj-av-item.leida .mj-av-msg {
+    font-size: 14px;
+}
+
+.mj-av-ok {
+    flex: none;
+    align-self: center;
+}
+
+.manjar .mj-av-item .ui-button.mj-av-ok,
+.manjar .mj-av-acciones .ui-button {
+    min-height: 44px;
+}
+
+.mj-av-sub {
+    margin: 24px 0 8px;
+    color: var(--mj-muted);
+    font-size: 15px;
+}
+
+/* Pie de la campanita con dos enlaces */
+.mj-campana-pie {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 14px;
+}
+
+@media (max-width: 520px) {
+    .mj-av-item.nueva {
+        flex-wrap: wrap;
+    }
+
+    .mj-av-item.nueva .mj-av-txt {
+        flex-basis: calc(100% - 24px);
+    }
+
+    .mj-av-ok {
+        width: 100%;
+    }
+
+    .mj-pos-tab {
+        padding: 6px 6px;
+        font-size: 14px;
+    }
+}
+
+/* ---- Fondo oscuro del negocio: la barra de navegación y todo lo que se pintaba con blanco fijo ---- */
+.mj-fondo-oscuro .manjar-nav {
+    background: var(--mj-card);
+    border-bottom-color: var(--mj-border);
+    box-shadow: 0 8px 20px -12px rgba(0, 0, 0, .6);
+}
+
+/* Fondo oscuro: tarjetas, campos y etiquetas que se dibujaban con tonos claros fijos
+   (con el fondo oscuro el texto se vuelve claro y sobre un fondo claro no se leía) */
+.mj-fondo-oscuro .mj-pos .mj-plato,
+.mj-fondo-oscuro .mj-stat,
+.mj-fondo-oscuro .manjar-stat,
+.mj-fondo-oscuro a.mj-accion,
+.mj-fondo-oscuro .mj-modulo,
+.mj-fondo-oscuro .mj-pasos li,
+.mj-fondo-oscuro .mj-linkbox,
+.mj-fondo-oscuro .mj-opcion,
+.mj-fondo-oscuro .mj-menudia-estado,
+.mj-fondo-oscuro .mj-menudia-item {
+    background: var(--mj-card);
+}
+
+body.mj-fondo-oscuro .ui-inputfield,
+body.mj-fondo-oscuro .ui-selectonemenu {
+    background: #161311;
+    color: var(--mj-ink);
+}
+
+body.mj-fondo-oscuro .ui-inputfield::placeholder {
+    color: var(--mj-muted);
+    opacity: 1;
+}
+
+body.mj-fondo-oscuro .ui-selectonemenu .ui-selectonemenu-label {
+    color: var(--mj-ink);
+}
+
+body.mj-fondo-oscuro .ui-selectonemenu-panel {
+    background: var(--mj-card);
+    border-color: var(--mj-border-strong);
+}
+
+body.mj-fondo-oscuro .ui-selectonemenu-panel .ui-selectonemenu-item {
+    color: var(--mj-ink);
+}
+
+body.mj-fondo-oscuro .ui-selectonemenu-panel .ui-selectonemenu-item.ui-state-highlight,
+body.mj-fondo-oscuro .ui-selectonemenu-panel .ui-selectonemenu-item.ui-state-hover {
+    background: var(--mj-border);
+    color: var(--mj-ink);
+}
+
+.mj-fondo-oscuro .mj-estado.e-EN_PREPARACION,
+.mj-fondo-oscuro .mj-estado.e-PREPARANDO {
+    background: #4a2e22;
+    border-color: #7a4a36;
+    color: #f2a283;
+}
+
+.mj-fondo-oscuro .mj-num-orden {
+    background: #4a2e22;
+    color: #f2c4ae;
+}
+
+.mj-fondo-oscuro .mj-contador.listas {
+    color: #10261a;
+}
+
+.mj-fondo-oscuro span.mj-eyebrow,
+.mj-fondo-oscuro .manjar-btn.manjar-btn-sec,
+.mj-fondo-oscuro .ui-button.manjar-btn-sec,
+.mj-fondo-oscuro .ui-button.manjar-btn-sec .ui-button-text {
+    color: var(--mj-link, var(--mj-accent-claro, #f1a384));
+}
+
+body.mj-fondo-oscuro a.manjar-btn.manjar-btn-sec,
+body.mj-fondo-oscuro .ui-button.manjar-btn-sec,
+body.mj-fondo-oscuro .ui-button.manjar-btn-sec .ui-button-text {
+    color: var(--mj-link, var(--mj-accent-claro, #f1a384));
+}
+
+.mj-fondo-oscuro .mj-desglose-fila.destacada,
+.mj-fondo-oscuro .mj-desglose-fila.destacada strong,
+.mj-fondo-oscuro .mj-stat.destacado strong,
+.mj-fondo-oscuro .mj-chip-ico {
+    color: var(--mj-link, var(--mj-accent-claro, #f1a384));
+}
+
+body.mj-fondo-oscuro input::placeholder,
+body.mj-fondo-oscuro textarea::placeholder {
+    color: var(--mj-muted);
+    opacity: 1;
+}
+
+@media (max-width: 520px) {
+    /* Cuatro pestañas en 390 px: los contadores se achican para que la fila no crezca */
+    .mj-pos-tab .mj-contador {
+        padding: 1px 7px;
+        font-size: 11.5px;
+    }
+}
+
+/* ---------- Ronda del 3 de diciembre: avisos de «Apartar», colores de marca legibles ---------- */
+
+/* Por qué no se pudo apartar: junto al botón, con la causa y qué hacer */
+.mj-form-error-zona:empty { display: none; }
+
+.mj-form-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 12px 0 4px;
+    padding: 12px 14px;
+    border: 1px solid #e0a39b;
+    border-radius: var(--mj-radius, 12px);
+    background: #fdeeec;
+    color: #6f1d14;
+    font-size: 15px;
+    line-height: 1.4;
+}
+
+.mj-form-error-icono {
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    border-radius: 50%;
+    background: #b3261e;
+    color: #fff;
+    font-weight: 800;
+    font-size: 14px;
+    line-height: 22px;
+    text-align: center;
+}
+
+.mj-form-error-texto { flex: 1 1 auto; }
+
+.mj-fondo-oscuro .mj-form-error {
+    border-color: #8f3d35;
+    background: #3a1a17;
+    color: #ffd8d2;
+}
+
+.mj-fondo-oscuro .mj-form-error-icono {
+    background: #ff8a7d;
+    color: #3a1a17;
+}
+
+/* Modo oscuro: textos e iconos que tomaban el color de marca puro (o su versión oscura) y se perdían sobre el fondo oscuro */
+body.mj-fondo-oscuro .manjar a.manjar-login-sec,
+body.mj-fondo-oscuro .manjar a.manjar-link-suave:hover,
+body.mj-fondo-oscuro .mj-crumbs a:hover,
+body.mj-fondo-oscuro .mj-rapido button:hover,
+body.mj-fondo-oscuro .mj-boton.sec,
+body.mj-fondo-oscuro .mj-saludo-ico,
+body.mj-fondo-oscuro .mj-plato-ico,
+body.mj-fondo-oscuro .mj-accion > .mj-chip-ico,
+body.mj-fondo-oscuro .manjar a.mj-foto-celda,
+body.mj-fondo-oscuro .manjar .ui-commandlink.mj-foto-celda {
+    color: var(--mj-link, var(--mj-accent-claro, #f1a384));
+}
+
+/* Lista desplegable de la hora (y de cualquier otro selector): se abre sobre el fondo de la página, así que lleva sus propios colores
+   en los dos modos. Antes, en modo oscuro quedaba un panel blanco con letras claras y las horas no se veían. */
+body.manjar .ui-selectonemenu-panel {
+    background: var(--mj-card, #fff);
+    border: 1px solid var(--mj-border-strong, #d9cdbf);
+}
+
+body.manjar .ui-selectonemenu-panel .ui-selectonemenu-items-wrapper,
+body.manjar .ui-selectonemenu-panel .ui-selectonemenu-items,
+body.manjar .ui-selectonemenu-panel .ui-selectonemenu-list {
+    background: var(--mj-card, #fff);
+    color: var(--mj-ink, #2b2420);
+}
+
+body.manjar .ui-selectonemenu-panel .ui-selectonemenu-items .ui-selectonemenu-item {
+    color: var(--mj-ink, #2b2420);
+}
+
+body.manjar .ui-selectonemenu-panel .ui-selectonemenu-items .ui-selectonemenu-item.ui-state-hover {
+    background: var(--mj-tint, #f3e9de);
+    color: var(--mj-ink, #2b2420);
+}
+
+body.manjar .ui-selectonemenu-panel .ui-selectonemenu-items .ui-selectonemenu-item.ui-state-highlight {
+    background: var(--mj-primary, #c44a24);
+    background-image: none;
+    color: #fff;
+}
+
+body.mj-fondo-oscuro .ui-selectonemenu-panel .ui-selectonemenu-items .ui-selectonemenu-item.ui-state-hover {
+    background: var(--mj-border, #3a322c);
+    color: var(--mj-ink);
+}
+
+/* Avisos flotantes: color por tipo y sin el hueco del icono que no se usa */
+body.manjar .ui-growl-item-container { border-left-width: 5px; }
+body.manjar .ui-growl-item-container.ui-growl-info { border-left-color: #2e7d4f; }
+body.manjar .ui-growl-item-container.ui-growl-warn { border-left-color: #d9a21b; }
+body.manjar .ui-growl-item-container.ui-growl-error,
+body.manjar .ui-growl-item-container.ui-growl-fatal { border-left-color: #b3261e; }
+body.manjar .ui-growl-item .ui-growl-message,
+body.manjar .ui-growl-item-container .ui-growl-message { margin-left: 0 !important; padding: 6px 30px 6px 6px; font-size: 15px; line-height: 1.35; }
+body.manjar .ui-growl-item .ui-growl-image { display: none !important; }
+

@@ -420,18 +420,31 @@ public class MPlatillo {
      * porción al mismo tiempo, solo uno la consigue y el otro recibe el aviso de que se agotó.
      */
     public Platillo descontar(Integer establecimientoId, Integer platilloId, int cantidad) throws ReglaNegocioException {
+        return descontar(establecimientoId, platilloId, cantidad, false);
+    }
+
+    /**
+     * Descuenta porciones del día. Con paraCliente los mensajes están escritos para quien aparta desde su celular
+     * (qué pasó y qué hacer), no para el personal del negocio.
+     */
+    public Platillo descontar(Integer establecimientoId, Integer platilloId, int cantidad, boolean paraCliente)
+            throws ReglaNegocioException {
         if (cantidad <= 0) {
             throw new ReglaNegocioException("La cantidad debe ser mayor que cero.");
         }
         Platillo p = buscarPlatilloBloqueado(establecimientoId, platilloId);
         if (p.getEstado() == null || p.getEstado() != Constantes.PLATILLO_DISPONIBLE) {
-            throw new ReglaNegocioException("\"" + p.getNombre() + "\" está agotado.");
+            throw new ReglaNegocioException(paraCliente
+                    ? "«" + p.getNombre() + "» ya se acabó por hoy. Quítalo de tu pedido para continuar."
+                    : "\"" + p.getNombre() + "\" está agotado.");
         }
         if (llevaControl(p)) {
             int restante = valor(p.getCantidadRestante());
             if (cantidad > restante) {
-                throw new ReglaNegocioException("De \"" + p.getNombre() + "\" solo quedan " + restante
-                        + (restante == 1 ? " porción." : " porciones."));
+                throw new ReglaNegocioException(paraCliente
+                        ? "De «" + p.getNombre() + "» solo podemos apartarte " + restante + (restante == 1 ? " porción" : " porciones")
+                        + ". Baja la cantidad en tu pedido."
+                        : "De \"" + p.getNombre() + "\" solo quedan " + restante + (restante == 1 ? " porción." : " porciones."));
             }
             restante -= cantidad;
             p.setCantidadRestante(restante);

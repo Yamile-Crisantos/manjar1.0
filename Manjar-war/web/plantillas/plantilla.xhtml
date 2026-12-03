@@ -42,12 +42,19 @@
                     <span class="manjar-brand-name">Manjar</span>
                 </h:link>
 
-                <h:panelGroup layout="block" styleClass="manjar-context" rendered="#{sesion.autenticado}">
-                    <span class="manjar-context-text">
-                        <strong>#{sesion.nombre}</strong>
-                        <small>#{sesion.rolNombre}<h:outputText value=" · #{sesion.establecimientoNombre}" rendered="#{not empty sesion.establecimientoNombre}"/></small>
-                    </span>
-                </h:panelGroup>
+                <div class="manjar-header-der">
+                    <h:panelGroup layout="block" styleClass="manjar-context" rendered="#{sesion.autenticado}">
+                        <span class="manjar-context-text">
+                            <strong>#{sesion.nombre}</strong>
+                            <small>#{sesion.rolNombre}<h:outputText value=" · #{sesion.establecimientoNombre}" rendered="#{not empty sesion.establecimientoNombre}"/></small>
+                        </span>
+                    </h:panelGroup>
+                    <ui:fragment rendered="#{sesion.cliente}">
+                        <ui:include src="/WEB-INF/fragmentos/campana.xhtml">
+                            <ui:param name="sufijo" value="General"/>
+                        </ui:include>
+                    </ui:fragment>
+                </div>
             </div>
         </header>
 
@@ -127,11 +134,18 @@
                         <f:param name="q" value="#{menuPublicoBean.marca.codigoQR}"/>
                         <span class="manjar-brand-name"><h:outputText value="#{menuPublicoBean.marca.nombre}"/></span>
                     </h:link>
-                    <h:panelGroup layout="block" styleClass="manjar-context" rendered="#{sesion.autenticado and not sesion.personal}">
-                        <span class="manjar-context-text">
-                            <strong><h:outputText value="#{sesion.nombre}"/></strong>
-                        </span>
-                    </h:panelGroup>
+                    <div class="manjar-header-der">
+                        <h:panelGroup layout="block" styleClass="manjar-context" rendered="#{sesion.autenticado and not sesion.personal}">
+                            <span class="manjar-context-text">
+                                <strong><h:outputText value="#{sesion.nombre}"/></strong>
+                            </span>
+                        </h:panelGroup>
+                        <ui:fragment rendered="#{sesion.cliente}">
+                            <ui:include src="/WEB-INF/fragmentos/campana.xhtml">
+                                <ui:param name="sufijo" value="Marca"/>
+                            </ui:include>
+                        </ui:fragment>
+                    </div>
                 </div>
             </header>
 

@@ -186,5 +186,13 @@ var mjPos = (function () {
         }
     }
 
-    return {cerrarPedido: cerrarPedido, filtrar: filtrar, mostrar: mostrar};
+    // Cuando "Apartar" falla, el motivo sale junto al botón: se asegura de que se vea (en el celular el pedido es una hoja inferior)
+    function verError() {
+        var e = document.querySelector('#mjCarrito .mj-form-error');
+        if (e && e.scrollIntoView) {
+            try { e.scrollIntoView({block: 'nearest', behavior: 'smooth'}); } catch (x) { e.scrollIntoView(); }
+        }
+    }
+
+    return {cerrarPedido: cerrarPedido, filtrar: filtrar, mostrar: mostrar, verError: verError};
 })();

@@ -55,6 +55,8 @@ public class MenuPublicoBean {
     private boolean marcaCargada;
     private List<Grupo> grupos;
     private List<ServicioDia> servicios;
+    /** Se activa al armar el menú si había platillos que ya se acabaron (no se muestran al comensal). */
+    private boolean hayAgotados;
 
     /** Una categoría con sus platillos, para mostrar el menú agrupado. */
     public static class Grupo {
@@ -210,6 +212,10 @@ public class MenuPublicoBean {
                     if (MenuDia.normalizar(p.getMenudia()) != null) {
                         continue; // el desayuno y la comida del día salen arriba, en su propio bloque con horario
                     }
+                    if (!disponible(p)) {
+                        hayAgotados = true; // al comensal no se le muestra lo que ya se acabó
+                        continue;
+                    }
                     String cat = p.getCategoriaid() == null ? "Otros" : p.getCategoriaid().getNombre();
                     if (actual == null || !actual.getCategoria().equals(cat)) {
                         actual = new Grupo(cat, grupos.size() + 1);
@@ -226,9 +232,23 @@ public class MenuPublicoBean {
     public List<ServicioDia> getServicios() {
         if (servicios == null) {
             Establecimiento est = getEstablecimiento();
-            servicios = est == null ? new ArrayList<ServicioDia>() : mPlatillo.serviciosDelDia(est.getId());
+            servicios = new ArrayList<>();
+            if (est != null) {
+                for (ServicioDia sd : mPlatillo.serviciosDelDia(est.getId())) {
+                    if (sd.isAgotado()) {
+                        hayAgotados = true; // el desayuno o la comida del día que ya se acabó no se muestra
+                    } else {
+                        servicios.add(sd);
+                    }
+                }
+            }
         }
         return servicios;
+    }
+
+    /** true si el negocio sí tiene platillos pero todos se acabaron por hoy (para decirlo con claridad en vez de "sin menú"). */
+    public boolean isTodoAgotado() {
+        return getGrupos().isEmpty() && getServicios().isEmpty() && hayAgotados;
     }
 
     /** Platillos del negocio que se muestra. */
@@ -290,5 +310,6 @@ public class MenuPublicoBean {
         this.marca = null;
         this.grupos = null;
         this.servicios = null;
+        this.hayAgotados = false;
     }
 }

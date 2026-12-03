@@ -156,13 +156,15 @@
                                                     <p:commandButton icon="ui-icon-plus" title="Agregar una" styleClass="manjar-btn-sec"
                                                                      action="#{comandasBean.mas(l)}" process="@this"
                                                                      update=":formPedido:panelResumen :formPedido:panelCarrito :panelCarta"/>
-                                                    <p:inputText value="#{l.nota}" maxlength="120" placeholder="Indicación para cocina (opcional)"
-                                                                 styleClass="mj-nota-linea">
-                                                        <p:ajax event="change" process="@this"/>
-                                                    </p:inputText>
                                                     <p:commandButton icon="ui-icon-trash" title="Quitar del pedido" styleClass="manjar-btn-peligro"
                                                                      action="#{comandasBean.quitar(l)}" process="@this"
                                                                      update=":formPedido:panelResumen :formPedido:panelCarrito :panelCarta"/>
+                                                </div>
+                                                <div class="mj-linea-nota">
+                                                    <p:inputText value="#{l.nota}" maxlength="120" styleClass="mj-nota-linea"
+                                                                 placeholder="Nota para cocina: sin cebolla, poco picante…" title="Nota para este platillo (opcional)">
+                                                        <p:ajax event="change" process="@this"/>
+                                                    </p:inputText>
                                                 </div>
                                             </div>
                                         </ui:repeat>
@@ -256,7 +258,7 @@
                                                 </div>
                                                 <ul class="mj-ticket-lineas">
                                                     <ui:repeat var="l" value="#{a.lineas}">
-                                                        <li><b>#{l.cantidad} ×</b> <h:outputText value="#{l.nombre}"/></li>
+                                                        <li><b>#{l.cantidad} ×</b> <h:outputText value="#{l.nombre}"/><em class="mj-ticket-nota"><h:outputText value=" — #{l.nota}" rendered="#{not empty l.nota}"/></em></li>
                                                     </ui:repeat>
                                                 </ul>
                                                 <div class="mj-ticket-acc">
