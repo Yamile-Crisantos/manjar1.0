@@ -41,7 +41,6 @@
                             <h:panelGroup layout="block" styleClass="mj-rest-dir" rendered="#{not empty menuPublicoBean.establecimiento.direccion}">
                                 <h:outputText value="#{menuPublicoBean.establecimiento.direccion}"/>
                             </h:panelGroup>
-                            <p class="mj-rest-dir">#{menuPublicoBean.platillosDisponibles} disponibles<h:outputText value=" · #{menuPublicoBean.platillosAgotados} agotados" rendered="#{menuPublicoBean.platillosAgotados gt 0}"/></p>
                         </div>
                         <div class="mj-rest-acciones">
                             <h:link value="Apartar platillos" outcome="/vistas/apartar" styleClass="manjar-btn"
@@ -86,9 +85,6 @@
                                     </div>
                                     <span class="mj-menudia-estado">#{sv.estadoTexto}</span>
                                 </header>
-                                <h:panelGroup layout="block" styleClass="mj-vacio" rendered="#{sv.agotado}">
-                                    Por hoy ya se acabó. Mañana vuelve a estar disponible.
-                                </h:panelGroup>
                                 <div class="mj-menudia-items">
                                     <ui:repeat var="it" value="#{sv.items}">
                                         <article class="mj-menudia-item">
@@ -104,9 +100,6 @@
                                                     <span class="mj-precio">$<h:outputText value="#{it.precio}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2"/></h:outputText></span>
                                                 </div>
                                                 <p><h:outputText value="#{it.descripcion}"/></p>
-                                                <h:panelGroup layout="block" styleClass="mj-plato-pie" rendered="#{it.conControl and it.restante le 5}">
-                                                    <h:outputText value="Últimas porciones" styleClass="manjar-badge aviso"/>
-                                                </h:panelGroup>
                                                 <h:panelGroup layout="block" styleClass="mj-menudia-acc" rendered="#{sv.sePuedeApartar and not sesion.personal}">
                                                     <h:link value="Apartar" outcome="/vistas/apartar" styleClass="manjar-btn" rendered="#{sesion.autenticado}">
                                                         <f:param name="q" value="#{menuPublicoBean.establecimiento.codigoQR}"/>
@@ -135,8 +128,11 @@
                         </h:link>.
                     </h:panelGroup>
 
-                    <h:panelGroup layout="block" rendered="#{empty menuPublicoBean.grupos and empty menuPublicoBean.servicios}" styleClass="mj-vacio">
+                    <h:panelGroup layout="block" rendered="#{empty menuPublicoBean.grupos and empty menuPublicoBean.servicios and not menuPublicoBean.todoAgotado}" styleClass="mj-vacio">
                         Este negocio todavía no ha publicado su menú.
+                    </h:panelGroup>
+                    <h:panelGroup layout="block" rendered="#{menuPublicoBean.todoAgotado}" styleClass="mj-vacio">
+                        Por hoy ya se acabaron los platillos. Mañana vuelve a estar disponible el menú.
                     </h:panelGroup>
 
                     <nav class="mj-catnav" aria-label="Categorías">
@@ -149,7 +145,7 @@
                         <h2 id="#{g.ancla}" class="mj-titulo-seccion"><h:outputText value="#{g.categoria}"/></h2>
                         <div class="mj-platos">
                             <ui:repeat value="#{g.platillos}" var="pl">
-                                <article class="mj-plato #{pl.estado == 1 ? '' : 'agotado'} con-foto">
+                                <article class="mj-plato con-foto">
                                     <h:panelGroup rendered="#{not empty fmt.imagen(pl.imagenurl)}">
                                         <img class="mj-plato-foto" src="#{fmt.imagen(pl.imagenurl)}" alt="" loading="lazy"/>
                                     </h:panelGroup>
@@ -161,11 +157,6 @@
                                         <span class="mj-precio">$<h:outputText value="#{pl.precio}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2"/></h:outputText></span>
                                     </div>
                                     <p><h:outputText value="#{pl.descripcion}"/></p>
-                                    <h:panelGroup layout="block" styleClass="mj-plato-pie" rendered="#{pl.estado != 1 or menuPublicoBean.ultimasPorciones(pl)}">
-                                        <h:outputText value="Agotado" styleClass="manjar-badge off" rendered="#{pl.estado != 1}"/>
-                                        <h:outputText value="Últimas porciones" styleClass="manjar-badge aviso"
-                                                      rendered="#{pl.estado == 1 and menuPublicoBean.ultimasPorciones(pl)}"/>
-                                    </h:panelGroup>
                                 </article>
                             </ui:repeat>
                         </div>

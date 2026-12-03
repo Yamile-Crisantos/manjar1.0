@@ -20,7 +20,7 @@
                     <dd>$<h:outputText value="#{corte.montoEsperado}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2"/></h:outputText></dd></div>
                 <div><dt>Dinero contado</dt>
                     <dd>$<h:outputText value="#{corte.montoContado}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2"/></h:outputText></dd></div>
-                <div class="resultado dif-#{corte.cuadra ? 'ok' : (c.sobrante ? 'sobra' : 'falta')}">
+                <div class="resultado dif-#{corte.cuadra ? 'ok' : (corte.sobrante ? 'sobra' : 'falta')}">
                     <dt>#{corte.resultadoTexto}</dt>
                     <dd><h:outputText value="#{corte.diferencia}"><f:convertNumber pattern="+$#,##0.00;-$#,##0.00"/></h:outputText></dd></div>
                 <div class="aparte"><dt>Cobrado con tarjeta</dt>

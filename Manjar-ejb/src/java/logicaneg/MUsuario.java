@@ -216,7 +216,7 @@ public class MUsuario {
             throw new ReglaNegocioException("La contraseña debe tener al menos " + CLAVE_MINIMA + " caracteres.");
         }
         if (buscarPorCorreo(correo) != null) {
-            throw new ReglaNegocioException("Ya existe una cuenta con ese correo.");
+            throw new ReglaNegocioException("Ya existe una cuenta con ese correo. Inicia sesión o usa otro correo.");
         }
     }
 }

@@ -171,7 +171,7 @@ WHERE e.Nombre = 'Fonda Doña Lupe' AND c.Nombre = 'Postres'
 AND NOT EXISTS (SELECT 1 FROM platillo p WHERE p.ESTABLECIMIENTOID = c.ESTABLECIMIENTOID AND p.Nombre = 'Flan napolitano');
 
 INSERT INTO platillo (CATEGORIAID, ESTABLECIMIENTOID, Nombre, Descripcion, Precio, CantidadEstimada, CantidadRestante, Estado, COSTO)
-SELECT c.ID, c.ESTABLECIMIENTOID, 'Pan de elote', 'Se acabó por hoy', 30.00, 10, 0, 0, 11.00
+SELECT c.ID, c.ESTABLECIMIENTOID, 'Pan de elote', 'Rebanada con elote tierno y canela', 30.00, 10, 0, 0, 11.00
 FROM categoria c JOIN establecimiento e ON e.ID = c.ESTABLECIMIENTOID
 WHERE e.Nombre = 'Fonda Doña Lupe' AND c.Nombre = 'Postres'
 AND NOT EXISTS (SELECT 1 FROM platillo p WHERE p.ESTABLECIMIENTOID = c.ESTABLECIMIENTOID AND p.Nombre = 'Pan de elote');

@@ -102,7 +102,7 @@
                                         </div>
                                         <ul class="mj-ticket-lineas">
                                             <ui:repeat var="l" value="#{a.lineas}">
-                                                <li><b>#{l.cantidad} ×</b> <h:outputText value="#{l.nombre}"/></li>
+                                                <li><b>#{l.cantidad} ×</b> <h:outputText value="#{l.nombre}"/><em class="mj-ticket-nota"><h:outputText value=" — #{l.nota}" rendered="#{not empty l.nota}"/></em></li>
                                             </ui:repeat>
                                         </ul>
                                         <div class="mj-ticket-pie"><span class="manjar-muted">Pedido de un cliente, ya con anticipo.</span></div>
@@ -148,7 +148,7 @@
                                         </div>
                                         <ul class="mj-ticket-lineas">
                                             <ui:repeat var="l" value="#{a.lineas}">
-                                                <li><b>#{l.cantidad} ×</b> <h:outputText value="#{l.nombre}"/></li>
+                                                <li><b>#{l.cantidad} ×</b> <h:outputText value="#{l.nombre}"/><em class="mj-ticket-nota"><h:outputText value=" — #{l.nota}" rendered="#{not empty l.nota}"/></em></li>
                                             </ui:repeat>
                                         </ul>
                                         <div class="mj-ticket-pie"><span class="manjar-muted">Pedido de un cliente: el cliente ve que ya lo preparan.</span></div>
@@ -171,7 +171,7 @@
                                         </header>
                                         <ul class="mj-ticket-lineas">
                                             <ui:repeat var="l" value="#{c.lineas}">
-                                                <li><b>#{l.cantidad} ×</b> <h:outputText value="#{l.nombre}"/></li>
+                                                <li><b>#{l.cantidad} ×</b> <h:outputText value="#{l.nombre}"/><em class="mj-ticket-nota"><h:outputText value=" — #{l.nota}" rendered="#{not empty l.nota}"/></em></li>
                                             </ui:repeat>
                                         </ul>
                                         <div class="mj-ticket-pie"><span class="manjar-muted">Esperando al mesero: <h:outputText value="#{c.meseroNombre}"/></span></div>
@@ -194,7 +194,7 @@
                                         </div>
                                         <ul class="mj-ticket-lineas">
                                             <ui:repeat var="l" value="#{a.lineas}">
-                                                <li><b>#{l.cantidad} ×</b> <h:outputText value="#{l.nombre}"/></li>
+                                                <li><b>#{l.cantidad} ×</b> <h:outputText value="#{l.nombre}"/><em class="mj-ticket-nota"><h:outputText value=" — #{l.nota}" rendered="#{not empty l.nota}"/></em></li>
                                             </ui:repeat>
                                         </ul>
                                         <div class="mj-ticket-pie"><span class="manjar-muted">Esperando que el cliente pase por él.</span></div>
@@ -217,7 +217,7 @@
                                     <li>
                                         <b>#{fmt.hora(a.horaRecoleccion)}</b> · n.º #{a.id} · <h:outputText value="#{a.clientePrimerNombre}"/> ·
                                         <ui:repeat var="l" value="#{a.lineas}" varStatus="ls">
-                                            <h:outputText value="#{l.cantidad} × #{l.nombre}#{ls.last ? '' : ', '}"/>
+                                            <h:outputText value="#{l.cantidad} × #{l.nombre}#{empty l.nota ? '' : ' ('}#{l.nota}#{empty l.nota ? '' : ')'}#{ls.last ? '' : ', '}"/>
                                         </ui:repeat>
                                     </li>
                                 </ui:repeat>

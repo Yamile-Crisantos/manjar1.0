@@ -108,20 +108,21 @@ public class MApartado {
         Date ahora = new Date();
         validarHora(horaRecoleccion, ahora);
         Map<Integer, Integer> porPlatillo = unir(pedido);
+        Map<Integer, String> notas = notasPorPlatillo(pedido);
 
         expirarVencidos(null, clienteId);
         Number abiertos = (Number) em.createQuery(
                 "SELECT COUNT(a) FROM Apartado a WHERE a.clienteid.id = :c AND a.estado = :p")
                 .setParameter("c", clienteId).setParameter("p", Constantes.APARTADO_PENDIENTE).getSingleResult();
         if (abiertos.intValue() >= MAX_PENDIENTES) {
-            throw new ReglaNegocioException("Ya tienes " + MAX_PENDIENTES + " apartados esperando pago. "
-                    + "Cancela alguno o espera a que el negocio confirme tu pago.");
+            throw new ReglaNegocioException("Ya tienes " + MAX_PENDIENTES + " apartados esperando su anticipo. "
+                    + "Para hacer otro, cancela uno desde «En curso» o paga su anticipo en el negocio.");
         }
 
         // Se descuentan en orden de id para no cruzar bloqueos con otros clientes o con el mesero
         Map<Integer, Platillo> platillos = new TreeMap<>();
         for (Map.Entry<Integer, Integer> e : porPlatillo.entrySet()) {
-            platillos.put(e.getKey(), mPlatillo.descontar(establecimientoId, e.getKey(), e.getValue()));
+            platillos.put(e.getKey(), mPlatillo.descontar(establecimientoId, e.getKey(), e.getValue(), true));
         }
 
         validarMenuDia(est, platillos.values(), horaRecoleccion);
@@ -144,6 +145,7 @@ public class MApartado {
             d.setCantidad(e.getValue());
             d.setPreciounitario(p.getPrecio());
             d.setCostounitario(p.getCosto());
+            d.setNota(notas.get(e.getKey()));
             detalles.add(d);
             total = total.add(p.getPrecio().multiply(BigDecimal.valueOf(e.getValue())));
         }
@@ -496,6 +498,10 @@ public class MApartado {
         a.setEstado(Constantes.APARTADO_ENTREGADO);
         a.setFechaentrega(ahora);
         a.setEntregadoporid(u);
+        // Ya lo recogió: los avisos de este pedido (pago, preparación, "ya está listo") dejan de servir y no
+        // se quedan como pendientes en la campanita del cliente.
+        em.createQuery("UPDATE Notificacion n SET n.estado = :leida WHERE n.estado <> :leida AND n.apartadoid = :a")
+                .setParameter("leida", Constantes.NOTIF_LEIDA).setParameter("a", a).executeUpdate();
         em.flush();
         return vista(a, ahora);
     }
@@ -516,13 +522,16 @@ public class MApartado {
         if (!Constantes.APARTADO_PENDIENTE.equals(a.getEstado())) {
             throw new ReglaNegocioException(Constantes.APARTADO_CANCELADO.equals(a.getEstado())
                     ? "Este apartado ya está cancelado."
-                    : "Solo se puede cancelar un apartado que todavía no se paga.");
+                    : !porNegocio && Constantes.APARTADO_VENCIDO.equals(a.getEstado())
+                    ? "Este apartado venció porque no se pagó el anticipo a tiempo; ya no hace falta cancelarlo."
+                    : porNegocio ? "Solo se puede cancelar un apartado que todavía no se paga."
+                    : "Este apartado ya no se puede cancelar desde aquí. Si necesitas cambiarlo, habla con el negocio.");
         }
         devolverPorciones(a);
         a.setEstado(Constantes.APARTADO_CANCELADO);
         if (porNegocio) {
             notificar(a, Constantes.NOTIF_CANCELADO, "El negocio canceló tu apartado " + codigoVisible(a)
-                    + " antes de pagarlo. Las porciones regresaron al menú.", new Date());
+                    + " antes de que pagaras el anticipo, así que no se te cobró nada. Puedes apartar de nuevo cuando quieras.", new Date());
         }
     }
 
@@ -569,7 +578,7 @@ public class MApartado {
             }
             a.setEstado(Constantes.APARTADO_VENCIDO);
             notificar(a, Constantes.NOTIF_VENCIDO, "Tu apartado " + codigoVisible(a)
-                    + " venció porque no se registró el pago a tiempo. Las porciones regresaron al menú; puedes apartar de nuevo.",
+                    + " venció porque el negocio no recibió el anticipo a tiempo. No se te cobró nada; puedes apartar de nuevo.",
                     new Date());
         }
     }
@@ -608,14 +617,15 @@ public class MApartado {
 
     private void validarHora(Date hora, Date ahora) throws ReglaNegocioException {
         if (hora == null) {
-            throw new ReglaNegocioException("Elige a qué hora vas a recoger tu pedido.");
+            throw new ReglaNegocioException("Elige a qué hora pasas por tu pedido.");
         }
         // Un minuto de tolerancia, por el tiempo que tarda en llegar la petición
         if (hora.getTime() < ahora.getTime() + (ANTICIPACION_MIN - 1) * 60000L) {
-            throw new ReglaNegocioException("Elige una hora con al menos " + ANTICIPACION_MIN + " minutos de anticipación.");
+            throw new ReglaNegocioException("Esa hora ya no alcanza: necesitamos al menos " + ANTICIPACION_MIN
+                    + " minutos para prepararlo. Elige una hora más tarde.");
         }
         if (!MComanda.inicioDelDia(hora).equals(MComanda.inicioDelDia(ahora))) {
-            throw new ReglaNegocioException("Solo se puede apartar para recoger hoy.");
+            throw new ReglaNegocioException("Los apartados son solo para recoger el mismo día. Elige una hora de hoy.");
         }
     }
 
@@ -637,6 +647,34 @@ public class MApartado {
         }
     }
 
+    /**
+     * Las notas del cliente por platillo ("sin cebolla"). Se limpian igual que las de las comandas y tienen el mismo
+     * límite; si un mismo platillo llega en dos líneas con notas distintas, se juntan.
+     */
+    private Map<Integer, String> notasPorPlatillo(List<LineaPedido> pedido) throws ReglaNegocioException {
+        Map<Integer, String> r = new TreeMap<>();
+        for (LineaPedido l : pedido) {
+            String nota = MComanda.limpiar(l.getNota());
+            if (nota == null) {
+                continue;
+            }
+            if (nota.length() > MComanda.NOTA_MAX) {
+                throw new ReglaNegocioException("La nota de un platillo puede tener hasta " + MComanda.NOTA_MAX + " caracteres.");
+            }
+            String antes = r.get(l.getPlatilloId());
+            if (antes == null) {
+                r.put(l.getPlatilloId(), nota);
+            } else if (!antes.equalsIgnoreCase(nota)) {
+                String junta = antes + " / " + nota;
+                if (junta.length() > MComanda.NOTA_MAX) {
+                    throw new ReglaNegocioException("Las notas de un mismo platillo son demasiado largas.");
+                }
+                r.put(l.getPlatilloId(), junta);
+            }
+        }
+        return r;
+    }
+
     private Map<Integer, Integer> unir(List<LineaPedido> pedido) throws ReglaNegocioException {
         if (pedido == null || pedido.isEmpty()) {
             throw new ReglaNegocioException("Elige al menos un platillo para apartar.");
@@ -644,20 +682,21 @@ public class MApartado {
         Map<Integer, Integer> r = new TreeMap<>();
         for (LineaPedido l : pedido) {
             if (l == null || l.getPlatilloId() == null) {
-                throw new ReglaNegocioException("Hay un platillo sin elegir en el apartado.");
+                throw new ReglaNegocioException("Alguno de tus platillos ya no está disponible. Quítalo de tu pedido e inténtalo de nuevo.");
             }
             if (l.getCantidad() < 1 || l.getCantidad() > MAX_CANTIDAD) {
-                throw new ReglaNegocioException("La cantidad de cada platillo debe estar entre 1 y " + MAX_CANTIDAD + ".");
+                throw new ReglaNegocioException("Elige entre 1 y " + MAX_CANTIDAD + " porciones de cada platillo.");
             }
             Integer antes = r.get(l.getPlatilloId());
             int suma = (antes == null ? 0 : antes) + l.getCantidad();
             if (suma > MAX_CANTIDAD) {
-                throw new ReglaNegocioException("Máximo " + MAX_CANTIDAD + " porciones de un mismo platillo.");
+                throw new ReglaNegocioException("Puedes apartar hasta " + MAX_CANTIDAD + " porciones de cada platillo.");
             }
             r.put(l.getPlatilloId(), suma);
         }
         if (r.size() > MAX_LINEAS) {
-            throw new ReglaNegocioException("Máximo " + MAX_LINEAS + " platillos distintos por apartado.");
+            throw new ReglaNegocioException("Un apartado puede llevar hasta " + MAX_LINEAS
+                    + " platillos distintos. Aparta el resto en otro pedido.");
         }
         return r;
     }
@@ -744,7 +783,7 @@ public class MApartado {
         Collections.sort(detalles, (x, y) -> Integer.compare(x.getId() == null ? 0 : x.getId(), y.getId() == null ? 0 : y.getId()));
         for (Detalleapartado d : detalles) {
             v.getLineas().add(new ComandaVista.Linea(d.getPlatilloid().getId(), d.getPlatilloid().getNombre(),
-                    d.getCantidad(), d.getPreciounitario(), null));
+                    d.getCantidad(), d.getPreciounitario(), d.getNota()));
         }
         if (a.getPagoList() != null) {
             for (Pago p : a.getPagoList()) {

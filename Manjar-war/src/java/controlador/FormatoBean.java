@@ -3,6 +3,7 @@ package controlador;
 import java.io.Serializable;
 import java.text.Normalizer;
 import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 import javax.enterprise.context.ApplicationScoped;
@@ -36,6 +37,32 @@ public class FormatoBean implements Serializable {
     /** "dd/MM HH:mm": para listas del día donde el año sobra. */
     public String diaHora(Date d) {
         return d == null ? "—" : new SimpleDateFormat("dd/MM HH:mm", ES).format(d);
+    }
+
+    /** Cuándo pasó algo, como lo diría una persona: "ahora", "hace 5 min", "hoy 14:20", "ayer 09:05" o "28/11 14:20". */
+    public String cuando(Date d) {
+        if (d == null) {
+            return "—";
+        }
+        long ms = System.currentTimeMillis() - d.getTime();
+        if (ms < 60000L) {
+            return "ahora";
+        }
+        if (ms < 3600000L) {
+            return "hace " + (ms / 60000L) + " min";
+        }
+        Calendar hoy = Calendar.getInstance();
+        Calendar c = Calendar.getInstance();
+        c.setTime(d);
+        int dias = (hoy.get(Calendar.YEAR) * 366 + hoy.get(Calendar.DAY_OF_YEAR))
+                - (c.get(Calendar.YEAR) * 366 + c.get(Calendar.DAY_OF_YEAR));
+        if (dias == 0) {
+            return "hoy " + hora(d);
+        }
+        if (dias == 1) {
+            return "ayer " + hora(d);
+        }
+        return diaHora(d);
     }
 
     /**

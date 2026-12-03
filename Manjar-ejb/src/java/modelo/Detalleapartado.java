@@ -60,6 +60,10 @@ public class Detalleapartado implements Serializable {
     @Column(name = "COSTOUNITARIO")
     private BigDecimal costounitario;
 
+    /** Indicación del cliente para este platillo ("sin cebolla"); null si no puso ninguna. */
+    @Column(name = "NOTA")
+    private String nota;
+
     public Detalleapartado() {
     }
 
@@ -111,6 +115,14 @@ public class Detalleapartado implements Serializable {
 
     public void setPlatilloid(Platillo platilloid) {
         this.platilloid = platilloid;
+    }
+
+    public String getNota() {
+        return nota;
+    }
+
+    public void setNota(String nota) {
+        this.nota = nota;
     }
 
     public BigDecimal getCostounitario() {

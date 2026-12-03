@@ -1,0 +1,105 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+      xmlns:p="http://primefaces.org/ui">
+    <body>
+        <!-- La campanita de avisos del cliente (HU-17), en el encabezado de todas sus pantallas.
+             Parámetro: sufijo = texto para el id del formulario, porque la plantilla la incluye en dos encabezados
+             distintos (con y sin la marca del negocio) y solo uno se dibuja a la vez.
+             Solo cuenta lo NUEVO. "Entendido" lo manda a "anteriores", que se abre si el cliente lo pide.
+             Se actualiza sola cada 20 s, salvo mientras la campanita está abierta (para no mover lo que se está leyendo). -->
+        <ui:composition>
+            <div class="mj-campana">
+                <h:outputScript library="js" name="mj-campana.js" target="body"/>
+                <h:form id="formCampana#{sufijo}" styleClass="mj-campana-form">
+                    <p:poll interval="20" listener="#{campanaBean.refrescar}" process="@this" update="@(.mj-campana-cuerpo) @(.mj-avisos-panel) @(.mj-pos-tabs)"
+                            onstart="return !mjCampana.abierta();"/>
+
+                    <h:panelGroup id="cuerpo" layout="block" styleClass="mj-campana-cuerpo">
+                        <button type="button" class="mj-campana-btn" aria-haspopup="true" aria-expanded="false"
+                                aria-label="#{campanaBean.etiqueta}" title="Avisos">
+                            <svg class="mj-campana-ico" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+                                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+                                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                            </svg>
+                            <h:outputText value="#{campanaBean.insignia}" styleClass="mj-campana-insignia"
+                                          rendered="#{campanaBean.sinLeer gt 0}"/>
+                        </button>
+
+                        <div class="mj-campana-fondo"></div>
+
+                        <section class="mj-campana-panel" aria-label="Avisos de tus apartados">
+                            <header class="mj-campana-cab">
+                                <strong>Avisos</strong>
+                                <h:panelGroup styleClass="mj-campana-acciones">
+                                    <p:commandButton value="Marcar todos como leídos" styleClass="manjar-btn-sec mj-campana-todos"
+                                                     rendered="#{campanaBean.sinLeer gt 1}"
+                                                     action="#{campanaBean.marcarTodasLeidas}" process="@this"
+                                                     update="@(.mj-campana-cuerpo) @(.mj-avisos-panel) @(.mj-pos-tabs)"/>
+                                    <button type="button" class="mj-campana-cerrar" aria-label="Cerrar avisos">×</button>
+                                </h:panelGroup>
+                            </header>
+
+                            <div class="mj-campana-lista">
+                                <h:panelGroup layout="block" styleClass="mj-campana-vacio" rendered="#{empty campanaBean.nuevas}">
+                                    No tienes avisos nuevos.
+                                </h:panelGroup>
+
+                                <ui:repeat var="n" value="#{campanaBean.nuevas}">
+                                    <div class="mj-campana-item nueva #{n.listo ? 'listo' : ''}">
+                                        <span class="mj-campana-punto" aria-hidden="true"></span>
+                                        <div class="mj-campana-txt">
+                                            <span class="mj-campana-msg"><h:outputText value="#{n.mensaje}"/></span>
+                                            <span class="mj-campana-meta">#{fmt.cuando(n.fecha)} · <h:outputText value="#{n.negocioNombre}"/></span>
+                                        </div>
+                                        <p:commandButton value="Entendido" styleClass="manjar-btn-sec mj-campana-ok"
+                                                         action="#{campanaBean.marcarLeida(n.id)}" process="@this"
+                                                         update="@(.mj-campana-cuerpo) @(.mj-avisos-panel) @(.mj-pos-tabs)"/>
+                                    </div>
+                                </ui:repeat>
+
+                                <ui:fragment rendered="#{not empty campanaBean.recientes}">
+                                    <details class="mj-campana-ant">
+                                        <summary>Ver anteriores (#{campanaBean.recientes.size()})</summary>
+                                        <ui:repeat var="n" value="#{campanaBean.recientes}">
+                                            <div class="mj-campana-item leida">
+                                                <div class="mj-campana-txt">
+                                                    <span class="mj-campana-msg"><h:outputText value="#{n.mensaje}"/></span>
+                                                    <span class="mj-campana-meta">#{fmt.cuando(n.fecha)} · <h:outputText value="#{n.negocioNombre}"/></span>
+                                                </div>
+                                            </div>
+                                        </ui:repeat>
+                                    </details>
+                                </ui:fragment>
+                            </div>
+
+                            <footer class="mj-campana-pie">
+                                <h:link value="Ver mis pedidos" outcome="/vistas/apartar" styleClass="mj-campana-ver"
+                                        rendered="#{empty menuPublicoBean.codigoVigente}">
+                                    <f:param name="ver" value="estado"/>
+                                </h:link>
+                                <h:link value="Ver mis pedidos" outcome="/vistas/apartar" styleClass="mj-campana-ver"
+                                        rendered="#{not empty menuPublicoBean.codigoVigente}">
+                                    <f:param name="q" value="#{menuPublicoBean.codigoVigente}"/>
+                                    <f:param name="ver" value="estado"/>
+                                </h:link>
+                                <h:link value="Todos los avisos" outcome="/vistas/apartar" styleClass="mj-campana-ver mj-campana-ver-avisos"
+                                        rendered="#{empty menuPublicoBean.codigoVigente}">
+                                    <f:param name="ver" value="avisos"/>
+                                </h:link>
+                                <h:link value="Todos los avisos" outcome="/vistas/apartar" styleClass="mj-campana-ver mj-campana-ver-avisos"
+                                        rendered="#{not empty menuPublicoBean.codigoVigente}">
+                                    <f:param name="q" value="#{menuPublicoBean.codigoVigente}"/>
+                                    <f:param name="ver" value="avisos"/>
+                                </h:link>
+                            </footer>
+                        </section>
+                    </h:panelGroup>
+                </h:form>
+            </div>
+        </ui:composition>
+    </body>
+</html>
